@@ -11,6 +11,10 @@ using System.Security.Claims;
 using CookingCourseAPI.Repositories.Interfaces;
 using CloudinaryDotNet;
 using CookingCourseAPI.Models;
+using DotNetEnv;
+using CookingCourseAPI.Exceptions;
+using CookingCourseAPI.Models.Responses;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CookingCourseAPI
 {
@@ -18,7 +22,12 @@ namespace CookingCourseAPI
     {
         public static void Main(string[] args)
         {
+            Env.Load();
             var builder = WebApplication.CreateBuilder(args);
+
+            // Add exception
+            builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+            builder.Services.AddProblemDetails();
 
             // Add services to the container.
             builder.Services.AddControllers();
@@ -85,7 +94,7 @@ namespace CookingCourseAPI
             builder.Services.AddScoped<ILearningPathService, LearningPathService>();
             builder.Services.AddScoped<IProgressService, ProgressService>();
             builder.Services.AddScoped<IProgressRepository, ProgressRepository>();
-           
+
             builder.Services.AddTransient<IEmailService, EmailService>();
             builder.Services.AddScoped<INewsRepository, NewsRepository>();
             builder.Services.AddScoped<INewsService, NewsService>();
@@ -100,6 +109,23 @@ namespace CookingCourseAPI
             {
                 options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.Preserve;
                 options.JsonSerializerOptions.WriteIndented = true; // Định dạng JSON dễ đọc
+            })
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(x => x.Value?.Errors.Count > 0)
+                .SelectMany(x => x.Value!.Errors)
+                .Select(x => x.ErrorMessage)
+                .ToList();
+
+            var response = ApiResponse<object>.FailResponse(
+                string.Join("; ", errors)
+            );
+
+            return new BadRequestObjectResult(response);
+        };
             });
             builder.Services.Configure<CloudinarySettings>(builder.Configuration.GetSection("CloudinarySettings"));
 
@@ -162,6 +188,7 @@ namespace CookingCourseAPI
 
             app.UseStaticFiles(); // Đảm bảo các file tĩnh có thể truy cập
             app.UseCors("AllowAll"); // Áp dụng CORS
+            app.UseExceptionHandler();
             app.UseAuthentication(); // Kích hoạt authentication
             app.UseAuthorization(); // Kích hoạt authorization
             app.MapControllers();

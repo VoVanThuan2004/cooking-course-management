@@ -1,6 +1,8 @@
 ﻿using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,26 +22,22 @@ namespace CookingCourseAPI.Controllers
         [HttpPost("register")]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
-            var user = await _authService.RegisterAsync(dto);
-            if (user == false)
-                return BadRequest("Email đã tồn tại.");
-            return Ok(new
-            {
-                message = "Đăng ký thành công.",
-            });
+            await _authService.RegisterAsync(dto);
+
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, "Đăng ký thành công")
+            );
         }
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
             var result = await _authService.LoginAsync(dto);
-            if (result == null)
-                return Unauthorized("Email hoặc mật khẩu không đúng.");
 
-            if (result == "LOCKED")
-                return Unauthorized("Tài khoản của bạn đã bị khóa.");
 
-            return Ok(new { token = result });
+            return Ok(
+                ApiResponse<LoginResponse>.SuccessResponse(result, "Đăng nhập thành công")
+            );
         }
 
         [HttpPost("forgot-password")]

@@ -1,7 +1,9 @@
 ﻿
 using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Helpers;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Repositories;
 using CookingCourseAPI.Services.Interfaces;
 using global::CookingCourseAPI.Helpers;
@@ -25,12 +27,26 @@ namespace CookingCourseAPI.Services
             _emailService = emailService;
         }
 
-        public async Task<bool?> RegisterAsync(RegisterDto dto)
+        public async Task RegisterAsync(RegisterDto dto)
         {
-            if (await _userRepository.EmailExistsAsync(dto.Email) == true) return false;
+            if (await _userRepository.EmailExistsAsync(dto.Email) == true)
+            {
+                throw new BadRequestException("Tài khoản đã tồn tại");
+            }
+
+            // Kiểm tra password
+            if (dto.Password != dto.ConfirmPassword)
+            {
+                throw new BadRequestException("Mật khẩu không khớp với nhau");
+            }
+            if (dto.Password.Length < 8)
+            {
+                throw new BadRequestException("Mật khẩu phải có ít nhất 8 ký tự");
+            }
+            
             var user = new User
             {
-                Name = dto.Name,
+                Name = dto.Name.Trim(),
                 Email = dto.Email,
                 PasswordHash = PasswordHasher.Hash(dto.Password),
                 Role = "User",
@@ -40,20 +56,26 @@ namespace CookingCourseAPI.Services
             };
 
             await _userRepository.AddAsync(user);
-            var saved = await _userRepository.SaveChangesAsync();
-            return true;
+            await _userRepository.SaveChangesAsync();
         }
 
-        public async Task<string?> LoginAsync(LoginDto dto)
+        public async Task<LoginResponse> LoginAsync(LoginDto dto)
         {
             var user = await _userRepository.GetByEmailAsync(dto.Email);
             if (user == null || !PasswordHasher.Verify(dto.Password, user.PasswordHash))
-                return null;
+            {
+                throw new UnauthorizedException("Email hoặc mật khẩu không hợp lệ");
+            }
 
             if (user.IsLocked)
-                return "LOCKED";
+            {
+                throw new UnauthorizedException("Tài khoản người dùng đã khóa");
+            }
 
-            return JwtHelper.GenerateToken(user);
+            string accessToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);
+            string refreshToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.RefreshTokenExpiration);
+
+            return new LoginResponse(user.Id, user.Name, user.Role, user.AvatarUrl, accessToken, refreshToken);
         }
 
         public async Task<bool> ForgotPasswordAsync(string email)
@@ -62,7 +84,7 @@ namespace CookingCourseAPI.Services
             if (user == null) return false;
 
             // Tạo token reset mật khẩu sử dụng GenerateToken từ JwtHelper
-            var resetToken = JwtHelper.GenerateToken(user);  // Sử dụng hàm GenerateToken đã có
+            var resetToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);  // Sử dụng hàm GenerateToken đã có
             var tokenExpiration = DateTime.UtcNow.AddHours(1);  // Token hết hạn trong 1 giờ
 
             // Lưu token và thời gian hết hạn vào cơ sở dữ liệu
