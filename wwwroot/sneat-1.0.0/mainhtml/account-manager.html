@@ -1,0 +1,743 @@
+﻿<!DOCTYPE html>
+<html lang="vi" <!-- Thay đổi lang thành vi -->
+      class="light-style layout-menu-fixed"
+      dir="ltr"
+      data-theme="theme-default"
+      data-assets-path="../assets/"
+      data-template="vertical-menu-template-free">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+
+    <title>Quản Lý Người Dùng | Cooking Master Admin</title> <!-- Thay đổi title -->
+
+    <meta name="description" content="Trang quản lý người dùng cho Cooking Master" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="../assets/img/favicon/favicon.ico" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap"
+          rel="stylesheet" />
+
+    <!-- Icons. Uncomment required icon fonts -->
+    <link rel="stylesheet" href="../assets/vendor/fonts/boxicons.css" />
+
+    <!-- Core CSS -->
+    <link rel="stylesheet" href="../assets/vendor/css/core.css" class="template-customizer-core-css" />
+    <link rel="stylesheet" href="../assets/vendor/css/theme-default.css" class="template-customizer-theme-css" />
+    <link rel="stylesheet" href="../assets/css/demo.css" />
+
+    <!-- Vendors CSS -->
+    <link rel="stylesheet" href="../assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css" />
+    <!-- Thêm CSS cho Toastify nếu bạn muốn dùng nó thay vì Bootstrap Toast -->
+    <!-- <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css"> -->
+
+
+    <!-- Helpers -->
+    <script src="../assets/vendor/js/helpers.js"></script>
+    <script src="../assets/js/config.js"></script>
+    <style>
+        /* Custom Toast Style (Nếu dùng Bootstrap Toast) */
+        .custom-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1090;
+        }
+        .action-btn {
+            margin-right: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Layout wrapper -->
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            <!-- Menu (Giữ nguyên như file bạn cung cấp, đảm bảo link đến account-manager.html là đúng) -->
+            <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+                <div class="app-brand demo">
+                    <a href="admin.html" class="app-brand-link">
+                        <span class="app-brand-logo demo">
+                            <svg width="25"
+                                 viewBox="0 0 25 42"
+                                 version="1.1"
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 xmlns:xlink="http://www.w3.org/1999/xlink">
+                                <defs>
+                                    <path d="M13.7918663,0.358365126 L3.39788168,7.44174259 C0.566865006,9.69408886 -0.379795268,12.4788597 0.557900856,15.7960551 C0.68998853,16.2305145 1.09562888,17.7872135 3.12357076,19.2293357 C3.8146334,19.7207684 5.32369333,20.3834223 7.65075054,21.2172976 L7.59773219,21.2525164 L2.63468769,24.5493413 C0.445452254,26.3002124 0.0884951797,28.5083815 1.56381646,31.1738486 C2.83770406,32.8170431 5.20850219,33.2640127 7.09180128,32.5391577 C8.347334,32.0559211 11.4559176,30.0011079 16.4175519,26.3747182 C18.0338572,24.4997857 18.6973423,22.4544883 18.4080071,20.2388261 C17.963753,17.5346866 16.1776345,15.5799961 13.0496516,14.3747546 L10.9194936,13.4715819 L18.6192054,7.984237 L13.7918663,0.358365126 Z"
+                                          id="path-1"></path>
+                                    <path d="M5.47320593,6.00457225 C4.05321814,8.216144 4.36334763,10.0722806 6.40359441,11.5729822 C8.61520715,12.571656 10.0999176,13.2171421 10.8577257,13.5094407 L15.5088241,14.433041 L18.6192054,7.984237 C15.5364148,3.11535317 13.9273018,0.573395879 13.7918663,0.358365126 C13.5790555,0.511491653 10.8061687,2.3935607 5.47320593,6.00457225 Z"
+                                          id="path-3"></path>
+                                    <path d="M7.50063644,21.2294429 L12.3234468,23.3159332 C14.1688022,24.7579751 14.397098,26.4880487 13.008334,28.506154 C11.6195701,30.5242593 10.3099883,31.790241 9.07958868,32.3040991 C5.78142938,33.4346997 4.13234973,34 4.13234973,34 C4.13234973,34 2.75489982,33.0538207 2.37032616e-14,31.1614621 C-0.55822714,27.8186216 -0.55822714,26.0572515 -4.05231404e-15,25.8773518 C0.83734071,25.6075023 2.77988457,22.8248993 3.3049379,22.52991 C3.65497346,22.3332504 5.05353963,21.8997614 7.50063644,21.2294429 Z"
+                                          id="path-4"></path>
+                                    <path d="M20.6,7.13333333 L25.6,13.8 C26.2627417,14.6836556 26.0836556,15.9372583 25.2,16.6 C24.8538077,16.8596443 24.4327404,17 24,17 L14,17 C12.8954305,17 12,16.1045695 12,15 C12,14.5672596 12.1403557,14.1461923 12.4,13.8 L17.4,7.13333333 C18.0627417,6.24967773 19.3163444,6.07059163 20.2,6.73333333 C20.3516113,6.84704183 20.4862915,6.981722 20.6,7.13333333 Z"
+                                          id="path-5"></path>
+                                </defs>
+                                <g id="g-app-brand" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                    <g id="Brand-Logo" transform="translate(-27.000000, -15.000000)">
+                                        <g id="Icon" transform="translate(27.000000, 15.000000)">
+                                            <g id="Mask" transform="translate(0.000000, 8.000000)">
+                                                <mask id="mask-2" fill="white">
+                                                    <use xlink:href="#path-1"></use>
+                                                </mask>
+                                                <use fill="#696cff" xlink:href="#path-1"></use>
+                                                <g id="Path-3" mask="url(#mask-2)">
+                                                    <use fill="#696cff" xlink:href="#path-3"></use>
+                                                    <use fill-opacity="0.2" fill="#FFFFFF" xlink:href="#path-3"></use>
+                                                </g>
+                                                <g id="Path-4" mask="url(#mask-2)">
+                                                    <use fill="#696cff" xlink:href="#path-4"></use>
+                                                    <use fill-opacity="0.2" fill="#FFFFFF" xlink:href="#path-4"></use>
+                                                </g>
+                                            </g>
+                                            <g id="Triangle"
+                                               transform="translate(19.000000, 11.000000) rotate(-300.000000) translate(-19.000000, -11.000000) ">
+                                                <use fill="#696cff" xlink:href="#path-5"></use>
+                                                <use fill-opacity="0.2" fill="#FFFFFF" xlink:href="#path-5"></use>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </svg>
+                        </span>
+                        <span class="app-brand-text demo menu-text fw-bolder ms-2">Cooking</span>
+                    </a>
+
+                    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
+                        <i class="bx bx-chevron-left bx-sm align-middle"></i>
+                    </a>
+                </div>
+                <div class="menu-inner-shadow"></div>
+                <ul class="menu-inner py-1">
+                    <!-- Trang chủ -->
+                    <li class="menu-item">
+                        <a href="admin.html" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-home-circle"></i>
+                            <div data-i18n="Trang chủ">Trang chủ</div>
+                        </a>
+                    </li>
+                    <!-- Quan li Lộ trình -->
+                    <li class="menu-item">
+                        <a href="admin-learnigpaths.html" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-map"></i>
+                            <div data-i18n="Quản Lý lộ trình">Quản Lý lộ trình</div>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="coursemanager.html" class="menu-link">
+                            <i class="menu-icon tf-icons bx bxs-book-bookmark"></i>
+                            <div data-i18n="Quản Lý khóa học">Quản Lý khóa học</div>
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="news-manager.html" class="menu-link">
+                            <i class="menu-icon tf-icons bx bxs-news"></i>
+                            <div data-i18n="Quản Lý Bản tin">Quản Lý Bản tin</div>
+                        </a>
+                    </li>
+                    <!-- Bài viết -->
+                    <li class="menu-item">
+                        <a href="page-blogs.html" class="menu-link">
+                            <i class="menu-icon tf-icons bx bx-book-content"></i>
+                            <div data-i18n="Bài viết">Bài viết</div>
+                        </a>
+                    </li>
+                    <li class="menu-header small text-uppercase">
+                        <span class="menu-header-text">Cài đặt</span>
+                    </li>
+                    <li class="menu-item active open">
+                        <!-- Thêm class 'open' để menu con xổ ra -->
+                        <a href="javascript:void(0);" class="menu-link menu-toggle">
+                            <i class="menu-icon tf-icons bx bx-dock-top"></i>
+                            <div data-i18n="Cài đặt tài khoản">Cài đặt tài khoản</div>
+                        </a>
+                        <ul class="menu-sub">
+                            <li class="menu-item">
+                                <!-- Bỏ active ở đây nếu trang hiện tại là Quản lý người dùng -->
+                                <a href="pages-account-settings-account.html" class="menu-link">
+                                    <div data-i18n="Tài khoản">Tài khoản</div>
+                                </a>
+                            </li>
+                            <li class="menu-item active">
+                                <!-- Đặt active cho trang này -->
+                                <a href="account-manager.html" class="menu-link">
+                                    <div data-i18n="Quản lý người dùng">Quản lý người dùng</div>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    <!-- ... (các mục menu khác nếu có) ... -->
+                </ul>
+            </aside>
+            <!-- / Menu -->
+            <!-- Layout container -->
+            <div class="layout-page">
+                <!-- Navbar (Giữ nguyên như file bạn cung cấp) -->
+                <nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
+                     id="layout-navbar">
+                    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+                        <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
+                            <i class="bx bx-menu bx-sm"></i>
+                        </a>
+                    </div>
+                    <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+                        <!-- Search -->
+                        <div class="navbar-nav align-items-center">
+                            <div class="nav-item d-flex align-items-center">
+                                <i class="bx bx-search fs-4 lh-0"></i>
+                                <input type="text"
+                                       class="form-control border-0 shadow-none"
+                                       placeholder="Tìm kiếm..."
+                                       aria-label="Search..." />
+                            </div>
+                        </div>
+                        <!-- /Search -->
+                        <ul class="navbar-nav flex-row align-items-center ms-auto">
+                            <li class="nav-item me-3">
+                                <h5 class="mb-0"><a href="#" class="text-gray">Khóa học của tôi</a></h5>
+                            </li>
+                            <li class="nav-item dropdown me-3">
+                                <button type="button"
+                                        id="loginNofica"
+                                        class="btn rounded-pill btn-icon btn-outline-secondary dropdown-toggle"
+                                        data-bs-toggle="dropdown"
+                                        aria-haspopup="true"
+                                        aria-expanded="false">
+                                    <span class="tf-icons bx bx-bell"></span>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end p-3" aria-labelledby="loginNofica" style="min-width: 300px; max-height: 400px; overflow-y: auto;">
+                                    <h6 class="dropdown-header">Thông báo</h6>
+                                    <div id="notificationList">
+                                        <p class="text-muted mb-0">Không có thông báo nào.</p>
+                                    </div>
+                                </div>
+                            </li>
+
+                            <li class="nav-item">
+                                <button id="loginBtn" class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
+                                        type="button" style="width: 40px; height: 40px;">
+                                    <i class="fas fa-user"></i>
+                                </button>
+                            </li>
+                            <li id="userDropdown" class="nav-item navbar-dropdown dropdown-user dropdown d-none">
+                                <a class="nav-link dropdown-toggle hide-arrow" href="javascript:void(0);" data-bs-toggle="dropdown">
+                                    <div id="btnShowProfile" class="avatar avatar-online">
+                                        <img id="avataruser1" src="../assets/img/avatars/1.png" alt class="w-px-40 h-auto rounded-circle" />
+                                    </div>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" href="#">
+                                            <div class="d-flex">
+                                                <div class="flex-shrink-0 me-3">
+                                                    <div class="avatar avatar-online">
+                                                        <img id="useravatar" src="../assets/img/avatars/1.png" alt class="w-px-40 h-auto rounded-circle" />
+                                                    </div>
+                                                </div>
+                                                <div class="flex-grow-1">
+                                                    <span id="nameuser" class="fw-semibold d-block">John Doe</span>
+                                                    <small id="roleuser" class="text-muted">User</small>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </li>
+                                    <li><div class="dropdown-divider"></div></li>
+                                    <li>
+                                        <a class="dropdown-item" href="pages-account-settings-account.html">
+                                            <i class="bx bx-user me-2"></i>
+                                            <span class="align-middle">Trang cá nhân</span>
+                                        </a>
+                                    </li>
+                                    <!-- ... (các mục dropdown khác) ... -->
+                                    <li><div class="dropdown-divider"></div></li>
+                                    <li>
+                                        <a class="dropdown-item" href="#" id="logoutBtnLink">
+                                            <!-- ID cho logout -->
+                                            <i class="bx bx-power-off me-2"></i>
+                                            <span id="logoutBtn" class="align-middle">Đăng xuất</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+                <!-- / Navbar -->
+                <!-- Content wrapper -->
+                <div class="content-wrapper">
+                    <!-- Content -->
+                    <div class="container-xxl flex-grow-1 container-p-y">
+                        <h4 class="fw-bold py-3 mb-4"><span class="text-muted fw-light">Cài đặt tài khoản /</span> Quản lý người dùng</h4>
+
+                        <div class="card">
+                            <h5 class="card-header">Danh sách người dùng</h5>
+                            <div class="table-responsive text-nowrap">
+                                <table class="table table-hover">
+                                    <!-- Thêm table-hover cho hiệu ứng đẹp hơn -->
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Họ và tên</th>
+                                            <th>Email</th>
+                                            <th>Quyền</th>
+                                            <th>Trạng thái</th>
+                                            <th>Hành động</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="table-border-bottom-0" id="userListTableBody">
+                                        <!-- Dữ liệu người dùng sẽ được load ở đây bằng JavaScript -->
+                                        <tr>
+                                            <td colspan="6" class="text-center">Đang tải dữ liệu người dùng...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- / Content -->
+                    <!-- Footer (Giữ nguyên như file bạn cung cấp) -->
+                    <footer class="bg-light text-dark pt-5 pb-3 border-top">
+                        <div class="container-xxl">
+                            <div class="row">
+                                <!-- Thông tin liên hệ -->
+                                <div class="col-md-4 mb-4">
+                                    <h5 class="fw-bold text-primary">Cooking Master</h5>
+                                    <p class="small mb-2">
+                                        Điện thoại: 08 1919 1234<br>
+                                        Email: contact@cookingmaster.vn<br>
+                                        Địa chỉ: Số 123, Đường Ẩm Thực, Quận 1, TP. Hồ Chí Minh
+                                    </p>
+                                    <img src="https://png.pngtree.com/png-clipart/20230914/original/pngtree-bakery-tool-clipart-hand-drawn-illustration-food-items-and-cooking-concepts-png-image_12149984.png"
+                                         class="img-fluid rounded shadow-sm mt-2"
+                                         style="max-height: 120px; object-fit: contain;">
+                                </div>
+
+                                <!-- Về Chúng Tôi -->
+                                <div class="col-md-2 mb-4">
+                                    <h6 class="fw-semibold text-primary">Về Chúng Tôi</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><a href="#" class="footer-link">Giới thiệu</a></li>
+                                        <li><a href="#" class="footer-link">Liên hệ</a></li>
+                                        <li><a href="#" class="footer-link">Điều khoản</a></li>
+                                        <li><a href="#" class="footer-link">Chính sách bảo mật</a></li>
+                                    </ul>
+                                </div>
+
+                                <!-- Khóa Học -->
+                                <div class="col-md-3 mb-4">
+                                    <h6 class="fw-semibold text-primary">Khóa Học</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><a href="#" class="footer-link">Nấu ăn cơ bản</a></li>
+                                        <li><a href="#" class="footer-link">Bếp Âu chuyên nghiệp</a></li>
+                                        <li><a href="#" class="footer-link">Pha chế đồ uống</a></li>
+                                        <li><a href="#" class="footer-link">Trang trí món ăn</a></li>
+                                        <li><a href="#" class="footer-link">Khóa học làm bánh</a></li>
+                                    </ul>
+                                </div>
+
+                                <!-- Công Cụ -->
+                                <div class="col-md-3 mb-4">
+                                    <h6 class="fw-semibold text-primary">Công Cụ</h6>
+                                    <ul class="list-unstyled small">
+                                        <li><a href="#" class="footer-link">Công thức nấu ăn</a></li>
+                                        <li><a href="#" class="footer-link">Tạo thực đơn</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <!-- Bản quyền & mạng xã hội -->
+                            <div class="d-flex justify-content-between align-items-center flex-wrap small pt-3">
+                                <div class="text-muted">
+                                    ©
+                                    <script>document.write(new Date().getFullYear());</script> Cooking Master. Nền tảng học nấu ăn hàng đầu Việt Nam.
+                                </div>
+                                <div>
+                                    <a href="#" class="text-primary me-3 fs-5"><i class="fab fa-youtube"></i></a>
+                                    <a href="#" class="text-primary me-3 fs-5"><i class="fab fa-facebook"></i></a>
+                                    <a href="#" class="text-primary fs-5"><i class="fab fa-tiktok"></i></a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+                    <style>
+                        .footer-link {
+                            color: #495057;
+                            text-decoration: none;
+                            transition: color 0.2s ease-in-out;
+                        }
+
+                            .footer-link:hover {
+                                color: #0d6efd;
+                                text-decoration: underline;
+                            }
+
+                        footer h5, footer h6 {
+                            margin-bottom: 1rem;
+                        }
+
+                        #loginNofica::after {
+                            display: none !important;
+                        }
+                    </style>
+                    <div class="content-backdrop fade"></div>
+                </div>
+                <!-- / Content wrapper -->
+            </div>
+            <!-- / Layout page -->
+        </div>
+
+        <!-- Overlay -->
+        <div class="layout-overlay layout-menu-toggle"></div>
+    </div>
+    <!-- / Layout wrapper -->
+    <!-- Modal Thay đổi Quyền -->
+    <div class="modal fade" id="changeRoleModal" tabindex="-1" aria-labelledby="changeRoleModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="changeRoleModalLabel">Thay đổi quyền người dùng</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Chọn quyền mới cho người dùng: <strong id="userNameInModal"></strong></p>
+                    <input type="hidden" id="userIdToChangeRole">
+                    <select class="form-select" id="newRoleSelect">
+                        <option value="User">User</option>
+                        <option value="Admin">Admin</option>
+                        <!-- Thêm các role khác nếu có -->
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-primary" id="saveRoleChangeBtn">Lưu thay đổi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container (Giữ nguyên từ code trước của bạn) -->
+    <div class="position-fixed top-0 end-0 p-3 custom-toast" style="z-index: 1090">
+        <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">Thông báo</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastBody">
+                Nội dung thông báo.
+            </div>
+        </div>
+    </div>
+
+    <!-- Core JS -->
+    <script src="../assets/vendor/libs/jquery/jquery.js"></script>
+    <script src="../assets/vendor/libs/popper/popper.js"></script>
+    <script src="../assets/vendor/js/bootstrap.js"></script>
+    <script src="../assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+    <script src="../assets/vendor/js/menu.js"></script>
+    <!-- Vendors JS -->
+    <!-- <script src="../assets/vendor/libs/apex-charts/apexcharts.js"></script> -->
+    <!-- Main JS -->
+    <script src="../assets/js/main.js"></script>
+    <!-- Page JS -->
+    <!-- <script src="../assets/js/dashboards-analytics.js"></script> -->
+    <!-- <script async defer src="https://buttons.github.io/buttons.js"></script> -->
+    <!-- Thêm Toastify JS nếu bạn muốn dùng nó -->
+    <!-- <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script> -->
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const userListTableBody = document.getElementById('userListTableBody');
+            const API_BASE_URL = 'http://localhost:5043/api';
+            const changeRoleModalEl = document.getElementById('changeRoleModal');
+            const changeRoleModal = changeRoleModalEl ? new bootstrap.Modal(changeRoleModalEl) : null;
+            const userIdToChangeRoleInput = document.getElementById('userIdToChangeRole');
+            const userNameInModalSpan = document.getElementById('userNameInModal');
+            const newRoleSelect = document.getElementById('newRoleSelect');
+            const saveRoleChangeBtn = document.getElementById('saveRoleChangeBtn');
+            const liveToastElement = document.getElementById('liveToast');
+            const toastTitleElement = document.getElementById('toastTitle');
+            const toastBodyElement = document.getElementById('toastBody');
+            const liveToast = liveToastElement ? new bootstrap.Toast(liveToastElement, { delay: 3000 }) : null;
+
+            function showToast(title, message, type = 'success') {
+                if (!liveToast) {
+                    alert(`${title}: ${message}`);
+                    return;
+                }
+                toastTitleElement.textContent = title;
+                toastBodyElement.textContent = message;
+                liveToastElement.className = 'toast align-items-center';
+                if (type === 'success') {
+                    liveToastElement.classList.add('text-bg-success', 'border-0');
+                } else if (type === 'error') {
+                    liveToastElement.classList.add('text-bg-danger', 'border-0');
+                } else if (type === 'warning') {
+                    liveToastElement.classList.add('text-bg-warning', 'border-0');
+                } else {
+                    liveToastElement.classList.add('text-bg-primary', 'border-0');
+                }
+                liveToast.show();
+            }
+
+            function getAuthToken() {
+                const token = sessionStorage.getItem('token');
+                if (!token) {
+                    showToast("Lỗi", "Không tìm thấy token xác thực. Vui lòng đăng nhập lại.", "error");
+                    window.location.href = '/login-admin.html';
+                    return null;
+                }
+                return `Bearer ${token}`;
+            }
+
+            async function loadUsers() {
+                if (!userListTableBody) return;
+                userListTableBody.innerHTML = '<tr><td colspan="6" class="text-center">Đang tải dữ liệu...</td></tr>';
+                const authToken = getAuthToken();
+                if (!authToken && API_BASE_URL.includes('localhost')) {
+                    console.warn("Bỏ qua kiểm tra token ở môi trường local.");
+                } else if (!authToken) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/Users/users`, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': '*/*',
+                            'Authorization': authToken
+                        }
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({ message: `Lỗi HTTP: ${response.status}` }));
+                        throw new Error(errorData.message || `Lỗi ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    let users = [];
+
+                    if (result && result.$values && Array.isArray(result.$values)) {
+                        users = result.$values;
+                    } else if (Array.isArray(result)) {
+                        users = result;
+                    } else {
+                        throw new Error("Định dạng dữ liệu người dùng không hợp lệ.");
+                    }
+
+                    renderUserTable(users);
+
+                } catch (error) {
+                    console.error("Lỗi khi tải danh sách người dùng:", error);
+                    userListTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-danger">Lỗi: ${error.message}</td></tr>`;
+                    showToast("Lỗi Tải Dữ Liệu", error.message, "error");
+                }
+            }
+
+            function renderUserTable(users) {
+                userListTableBody.innerHTML = '';
+                if (!users || users.length === 0) {
+                    userListTableBody.innerHTML = '<tr><td colspan="6" class="text-center">Không có người dùng nào.</td></tr>';
+                    return;
+                }
+
+                users.forEach(user => {
+                    const row = userListTableBody.insertRow();
+                    row.innerHTML = `
+                            <td><strong>${user.id}</strong></td>
+                            <td>${user.name}</td>
+                            <td>${user.email}</td>
+                            <td><span class="badge bg-label-${user.role === 'Admin' ? 'primary' : 'info'} me-1">${user.role}</span></td>
+                            <td>
+                                <span class="badge bg-label-${user.isLocked ? 'danger' : 'success'} me-1">
+                                    ${user.isLocked ? 'Đã khóa' : 'Hoạt động'}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button type="button" class="btn p-0 dropdown-toggle hide-arrow" data-bs-toggle="dropdown">
+                                        <i class="bx bx-dots-vertical-rounded"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a class="dropdown-item change-role-btn" href="javascript:void(0);"
+                                           data-user-id="${user.id}" data-user-name="${user.name}" data-current-role="${user.role}">
+                                            <i class="bx bx-user-check me-1"></i> Đổi quyền
+                                        </a>
+                                        <a class="dropdown-item lock-unlock-btn" href="javascript:void(0);"
+                                           data-user-id="${user.id}" data-user-name="${user.name}" data-is-locked="${user.isLocked}">
+                                            <i class="bx ${user.isLocked ? 'bx-lock-open-alt' : 'bx-lock-alt'} me-1"></i>
+                                            ${user.isLocked ? 'Mở khóa' : 'Khóa TK'}
+                                        </a>
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                });
+            }
+
+            userListTableBody.addEventListener('click', function (event) {
+                const target = event.target.closest('a.dropdown-item');
+                if (!target) return;
+
+                const userId = target.dataset.userId;
+                const userName = target.dataset.userName;
+
+                if (target.classList.contains('change-role-btn')) {
+                    const currentRole = target.dataset.currentRole;
+                    openChangeRoleModal(userId, userName, currentRole);
+                } else if (target.classList.contains('lock-unlock-btn')) {
+                    const isLocked = target.dataset.isLocked === 'true';
+                    handleLockUnlockUser(userId, userName, isLocked);
+                }
+            });
+
+            function openChangeRoleModal(userId, userName, currentRole) {
+                if (!changeRoleModal || !userIdToChangeRoleInput || !userNameInModalSpan || !newRoleSelect) return;
+                userIdToChangeRoleInput.value = userId;
+                userNameInModalSpan.textContent = userName;
+                newRoleSelect.value = currentRole;
+                changeRoleModal.show();
+            }
+
+            if (saveRoleChangeBtn) {
+                saveRoleChangeBtn.addEventListener('click', async function () {
+                    const userId = userIdToChangeRoleInput.value;
+                    const newRole = newRoleSelect.value;
+                    const authToken = getAuthToken();
+                    if (!userId || !newRole || !authToken) {
+                        showToast("Lỗi", "Thông tin không hợp lệ hoặc thiếu token.", "error");
+                        return;
+                    }
+
+                    saveRoleChangeBtn.disabled = true;
+                    saveRoleChangeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang lưu...';
+
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/Users/users/${userId}/role`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': '*/*',
+                                'Authorization': authToken
+                            },
+                            body: JSON.stringify(newRole)
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json().catch(() => ({ message: "Lỗi không xác định" }));
+                            throw new Error(errorData.message || `Lỗi ${response.status}`);
+                        }
+
+                        showToast("Thành công", `Đã cập nhật quyền cho người dùng ${userId} thành ${newRole}.`, "success");
+                        changeRoleModal.hide();
+                        loadUsers();
+
+                    } catch (error) {
+                        console.error("Lỗi khi thay đổi quyền:", error);
+                        showToast("Lỗi", `Không thể thay đổi quyền: ${error.message}`, "error");
+                    } finally {
+                        saveRoleChangeBtn.disabled = false;
+                        saveRoleChangeBtn.innerHTML = 'Lưu thay đổi';
+                    }
+                });
+            }
+
+            async function handleLockUnlockUser(userId, userName, isCurrentlyLocked) {
+                const actionText = isCurrentlyLocked ? "mở khóa" : "khóa";
+                if (!confirm(`Bạn có chắc muốn ${actionText} tài khoản của "${userName}" (ID: ${userId}) không?`)) return;
+
+                const authToken = getAuthToken();
+                if (!authToken) return;
+
+                const buttonElement = document.querySelector(`.lock-unlock-btn[data-user-id="${userId}"]`);
+                if (buttonElement) {
+                    buttonElement.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang xử lý...`;
+                    buttonElement.classList.add('disabled');
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/Users/users/${userId}/lock`, {
+                        method: 'PUT',
+                        headers: {
+                            'Accept': '*/*',
+                            'Authorization': authToken
+                        }
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({ message: "Lỗi không xác định" }));
+                        throw new Error(errorData.message || `Lỗi ${response.status}`);
+                    }
+
+                    showToast("Thành công", `Đã ${actionText} tài khoản của "${userName}".`, "success");
+                    loadUsers();
+
+                } catch (error) {
+                    console.error(`Lỗi khi ${actionText} tài khoản:`, error);
+                    showToast("Lỗi", `Không thể ${actionText} tài khoản: ${error.message}`, "error");
+                    if (buttonElement) {
+                        buttonElement.innerHTML = `<i class="bx ${isCurrentlyLocked ? 'bx-lock-open-alt' : 'bx-lock-alt'} me-1"></i> ${isCurrentlyLocked ? 'Mở khóa' : 'Khóa TK'}`;
+                        buttonElement.classList.remove('disabled');
+                    }
+                }
+            }
+
+            const loginBtn = document.getElementById('loginBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            const logoutBtnLink = document.getElementById('logoutBtnLink');
+            const nameUserSpan = document.getElementById('nameuser');
+            const roleUserSpan = document.getElementById('roleuser');
+            const avatarUserImg = document.getElementById('useravatar');
+            const avatarUser1Img = document.getElementById('avataruser1');
+
+            function checkLoginStatus() {
+                const user = JSON.parse(sessionStorage.getItem('user'));
+                const token = sessionStorage.getItem('adminToken') || sessionStorage.getItem('userToken');
+
+                if (user && token) {
+                    loginBtn.classList.add('d-none');
+                    userDropdown.classList.remove('d-none');
+                    if (nameUserSpan) nameUserSpan.textContent = user.name;
+                    if (roleUserSpan) roleUserSpan.textContent = user.role;
+                    if (avatarUserImg && user.avatarUrl) avatarUserImg.src = user.avatarUrl;
+                    if (avatarUser1Img && user.avatarUrl) avatarUser1Img.src = user.avatarUrl;
+                } else {
+                    loginBtn.classList.remove('d-none');
+                    userDropdown.classList.add('d-none');
+                }
+            }
+
+            if (loginBtn) {
+                loginBtn.addEventListener('click', () => {
+                    window.location.href = 'auth-login-basic.html';
+                });
+            }
+
+            if (logoutBtnLink) {
+                logoutBtnLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    sessionStorage.removeItem('user');
+                    sessionStorage.removeItem('adminToken');
+                    sessionStorage.removeItem('userToken');
+                    showToast("Thông báo", "Bạn đã đăng xuất.", "info");
+                    checkLoginStatus();
+                    setTimeout(() => window.location.reload(), 1000);
+                });
+            }
+
+            checkLoginStatus();
+            loadUsers();
+        });
+    </script>
+    <script type="module" src="script.js"></script>
+    <!-- Custom JS cho trang này -->
+    <script src="account-manager.js"></script> <!-- Link tới file JS riêng -->
+</body>
+</html>

@@ -1,0 +1,180 @@
+// DBML generated from Models/Entities, AppDbContext and
+// Migrations/AppDbContextModelSnapshot.cs
+
+Table Users {
+  Id int [pk, increment]
+  Name nvarchar(max)
+  Email nvarchar(max)
+  PasswordHash nvarchar(max)
+  Role nvarchar(max)
+  AvatarUrl nvarchar(max) [null]
+  IsLocked bit
+  Bio nvarchar(max) [null]
+  CreatedAt datetime2
+  UpdatedAt datetime2 [null]
+  PasswordResetToken nvarchar(max) [null]
+  PasswordResetTokenExpiration datetime2 [null]
+}
+
+Table Courses {
+  Id int [pk, increment]
+  Name nvarchar(max)
+  Description nvarchar(max)
+  Price decimal(18,2)
+  ImageUrl nvarchar(max)
+  IsFree bit
+}
+
+Table CourseVideos {
+  Id int [pk, increment]
+  Title nvarchar(max)
+  Url nvarchar(max)
+  CourseId int
+}
+
+Table Recipes {
+  Id int [pk, increment]
+  Title nvarchar(max)
+  Instructions nvarchar(max)
+  Ingredients nvarchar(max)
+  CookingTips nvarchar(max)
+  CourseVideoId int [unique]
+}
+
+Table Enrollments {
+  UserId int [pk]
+  CourseId int [pk]
+  EnrolledDate datetime2
+}
+
+Table Ratings {
+  Id int [pk, increment]
+  RatingValue int
+  CourseId int
+  UserId int
+}
+
+Table FavoriteRecipes {
+  UserId int [pk]
+  RecipeId int [pk]
+}
+
+Table Blogs {
+  Id int [pk, increment]
+  Title nvarchar(max)
+  Content nvarchar(max)
+  CreatedAt datetime2
+  UpdatedAt datetime2 [null]
+  ImageUrl nvarchar(max)
+  UserId int
+  Likes nvarchar(max) [null, note: 'Primitive collection; stored by EF as JSON-like text']
+}
+
+Table Comments {
+  Id int [pk, increment]
+  Content nvarchar(max)
+  CreatedAt datetime2
+  UpdatedAt datetime2 [null]
+  UserId int
+  BlogId int
+  CommentId int [null, note: 'Parent comment; convention-created self-reference']
+  Likes nvarchar(max) [note: 'Primitive collection; stored by EF as JSON-like text']
+}
+
+Table BlogReports {
+  Id int [pk, increment]
+  Reason nvarchar(max)
+  ReportedAt datetime2
+  BlogId int
+  UserId int
+}
+
+Table CommentReports {
+  Id int [pk, increment]
+  Reason nvarchar(max)
+  ReportedAt datetime2
+  CommentId int
+  UserId int
+}
+
+Table Notifications {
+  Id int [pk, increment]
+  Content nvarchar(max)
+  IsRead bit
+  UserId int
+}
+
+Table LearningPaths {
+  Id int [pk, increment]
+  Title nvarchar(max)
+  Description nvarchar(max)
+}
+
+Table learningPathCourses {
+  LearningPathId int [pk]
+  CourseId int [pk]
+}
+
+Table CourseProgresses {
+  Id int [pk, increment]
+  UserId nvarchar(max) [note: 'Logical user ID; no EF FK to Users']
+  CourseId int [note: 'Logical course ID; no EF FK to Courses']
+  IsCourseCompleted bit
+  LastUpdated datetime2
+}
+
+Table CompletedCourseVideos {
+  Id int [pk, increment]
+  CourseVideoId int [note: 'Column exists, but no EF FK to CourseVideos']
+  CourseProgressId int
+}
+
+Table LearningPathProgresses {
+  Id int [pk, increment]
+  UserId nvarchar(max) [note: 'Logical user ID; no EF FK to Users']
+  LearningPathId int [note: 'Logical learning-path ID; no EF FK to LearningPaths']
+  IsPathCompleted bit
+  LastUpdated datetime2
+}
+
+Table News {
+  Id int [pk, increment]
+  Title nvarchar(max)
+  Content nvarchar(max)
+  CreatedAt datetime2
+}
+
+// Course structure
+Ref: Courses.Id < CourseVideos.CourseId
+Ref: CourseVideos.Id - Recipes.CourseVideoId
+
+// User/course enrollment and rating
+Ref: Users.Id < Enrollments.UserId
+Ref: Courses.Id < Enrollments.CourseId
+Ref: Users.Id < Ratings.UserId
+Ref: Courses.Id < Ratings.CourseId
+
+// User/recipe favorites
+Ref: Users.Id < FavoriteRecipes.UserId
+Ref: Recipes.Id < FavoriteRecipes.RecipeId
+
+// Blog, comments and reports
+Ref: Users.Id < Blogs.UserId
+Ref: Users.Id < Comments.UserId
+Ref: Blogs.Id < Comments.BlogId
+Ref: Comments.Id < Comments.CommentId
+Ref: Blogs.Id < BlogReports.BlogId
+Ref: Users.Id < BlogReports.UserId
+Ref: Comments.Id < CommentReports.CommentId
+Ref: Users.Id < CommentReports.UserId
+
+// Notifications
+Ref: Users.Id < Notifications.UserId
+
+// Learning paths and courses
+Ref: LearningPaths.Id < learningPathCourses.LearningPathId
+Ref: Courses.Id < learningPathCourses.CourseId
+
+// Learning progress
+Ref: CourseProgresses.Id < CompletedCourseVideos.CourseProgressId
+
