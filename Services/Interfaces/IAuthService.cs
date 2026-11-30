@@ -12,5 +12,6 @@ namespace CookingCourseAPI.Services.Interfaces
         Task<bool> ResetPasswordAsync(string email, string token, string newPassword);
         Task<bool> ChangePasswordAsync(int userId, string currentPassword, string newPassword);
         Task LogoutAsync(HttpRequest request, HttpResponse response);
+        Task<string> RefreshTokenAsync(HttpRequest request);
     }
 }

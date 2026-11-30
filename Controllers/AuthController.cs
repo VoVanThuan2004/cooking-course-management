@@ -87,5 +87,15 @@ namespace CookingCourseAPI.Controllers
                 ApiResponse<object?>.SuccessResponse(null, "Đăng xuất tài khoản thành công")
             );
         }
+
+        [HttpPost("refresh-token")]
+        public async Task<IActionResult> RefreshToken()
+        {
+            string accessToken = await _authService.RefreshTokenAsync(Request);
+
+            return Ok(
+                ApiResponse<string>.SuccessResponse(accessToken, "Refresh token thành công")
+            );
+        }
     }
 }

@@ -192,7 +192,42 @@ namespace CookingCourseAPI.Services
             await _refreshTokenRepository.DeleteAsync(refreshTokenEntity);
             _refreshTokenCookieService.Clear(response);
         }
+
+        public async Task<string> RefreshTokenAsync(HttpRequest request)
+        {
+            // Lấy mã refresh token
+            string? refreshToken = _refreshTokenCookieService.Get(request);
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                throw new BadRequestException("Refresh token bị trống");
+            }
+
+            // Kiểm tra mã refresh token
+            var refreshTokenEntity = await _refreshTokenRepository.GetByTokenHashAsync(TokenHashHelper.Sha256Hex(refreshToken));
+            if (refreshTokenEntity == null)
+            {
+                throw new NotFoundException("Refresh token không hợp lệ");
+            }
+
+            // Kiểm tra refresh token đã hết hạn chưa
+            if (refreshTokenEntity.ExpiredAt <= DateTime.UtcNow)
+            {
+                throw new UnauthorizedException("Refresh token đã hết hạn");
+            }
+
+            var user = await _userRepository.GetByIdAsync(refreshTokenEntity.UserId);
+            if (user == null || user.IsLocked)
+            {
+                throw new UnauthorizedException("Người dùng không hợp lệ");
+            }
+
+            // Tạo mới mã access token
+            string accessToken = _jwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);
+
+            return accessToken;
+        }
     }
+
 }
 
 
