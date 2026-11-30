@@ -12,22 +12,20 @@ namespace CookingCourseAPI.Models.Responses
 
         public string AccessToken { get; set; }
 
-        public string RefreshToken { get; set; }
 
         public LoginResponse(
             int id,
             string name,
             string role,
             string? avatarUrl,
-            string accessToken,
-            string refreshToken)
+            string accessToken
+            )
         {
             Id = id;
             Name = name;
             Role = role;
             AvatarUrl = avatarUrl;
             AccessToken = accessToken;
-            RefreshToken = refreshToken;
         }
     }
 }

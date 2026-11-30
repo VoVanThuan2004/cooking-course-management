@@ -23,7 +23,7 @@ namespace CookingCourseAPI.Data
         public DbSet<CompletedCourseVideo> CompletedCourseVideos { get; set; }
         public DbSet<CourseProgress> CourseProgresses { get; set; }
         public DbSet<LearningPathProgress> LearningPathProgresses { get; set; }
-
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -59,7 +59,7 @@ namespace CookingCourseAPI.Data
                 .OnDelete(DeleteBehavior.Restrict); // Giữ Cascade hoặc đổi thành Restrict nếu cần
 
             // Comment - ParentComment (self-reference 1-n)
-            
+
 
             // Blog - BlogReport (1-n)
             modelBuilder.Entity<BlogReport>()

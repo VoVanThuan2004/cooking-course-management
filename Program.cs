@@ -15,6 +15,8 @@ using DotNetEnv;
 using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Models.Responses;
 using Microsoft.AspNetCore.Mvc;
+using CookingCourseAPI.Helpers;
+using CookingCourseAPI.Configuration;
 
 namespace CookingCourseAPI
 {
@@ -24,6 +26,8 @@ namespace CookingCourseAPI
         {
             Env.Load();
             var builder = WebApplication.CreateBuilder(args);
+
+            builder.Configuration.AddEnvironmentVariables();
 
             // Add exception
             builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -35,9 +39,14 @@ namespace CookingCourseAPI
             // ================= CORS ====================
             builder.Services.AddCors(options =>
             {
-                options.AddPolicy("AllowAll", policy =>
+                options.AddPolicy("Frontend", policy =>
                 {
-                    policy.AllowAnyOrigin()
+                    var allowedOrigins = builder.Configuration
+                        .GetSection("Cors:AllowedOrigins")
+                        .Get<string[]>() ?? Array.Empty<string>();
+
+                    policy.WithOrigins(allowedOrigins)
+                          .AllowCredentials()
                           .AllowAnyHeader()
                           .AllowAnyMethod();
                 });
@@ -100,7 +109,12 @@ namespace CookingCourseAPI
             builder.Services.AddScoped<INewsService, NewsService>();
             builder.Services.AddScoped<IStatisticsRepository, StatisticsRepository>();
             builder.Services.AddScoped<IStatisticsService, StatisticsService>();
-
+            builder.Services.AddScoped<JwtHelper>();
+            builder.Services.Configure<CookieProperties>(
+                builder.Configuration.GetSection(CookieProperties.SectionName)
+            );
+            builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+            builder.Services.AddScoped<IRefreshTokenCookieService, RefreshTokenCookieService>();
 
 
 
@@ -187,7 +201,7 @@ namespace CookingCourseAPI
             }
 
             app.UseStaticFiles(); // Đảm bảo các file tĩnh có thể truy cập
-            app.UseCors("AllowAll"); // Áp dụng CORS
+            app.UseCors("Frontend"); // Áp dụng CORS
             app.UseExceptionHandler();
             app.UseAuthentication(); // Kích hoạt authentication
             app.UseAuthorization(); // Kích hoạt authorization

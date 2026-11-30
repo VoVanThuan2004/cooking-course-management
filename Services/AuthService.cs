@@ -20,11 +20,18 @@ namespace CookingCourseAPI.Services
         private readonly IUserRepository _userRepository;
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
-        public AuthService(IUserRepository userRepository, IConfiguration configuration, IEmailService emailService)
+        private readonly JwtHelper _jwtHelper;
+        private readonly IRefreshTokenCookieService _refreshTokenCookieService;
+        private readonly IRefreshTokenRepository _refreshTokenRepository;
+
+        public AuthService(IUserRepository userRepository, IConfiguration configuration, IEmailService emailService, JwtHelper jwtHelper, IRefreshTokenCookieService refreshTokenCookieService, IRefreshTokenRepository refreshTokenRepository)
         {
             _userRepository = userRepository;
             _configuration = configuration;
             _emailService = emailService;
+            _jwtHelper = jwtHelper;
+            _refreshTokenCookieService = refreshTokenCookieService;
+            _refreshTokenRepository = refreshTokenRepository;
         }
 
         public async Task RegisterAsync(RegisterDto dto)
@@ -43,7 +50,7 @@ namespace CookingCourseAPI.Services
             {
                 throw new BadRequestException("Mật khẩu phải có ít nhất 8 ký tự");
             }
-            
+
             var user = new User
             {
                 Name = dto.Name.Trim(),
@@ -59,7 +66,7 @@ namespace CookingCourseAPI.Services
             await _userRepository.SaveChangesAsync();
         }
 
-        public async Task<LoginResponse> LoginAsync(LoginDto dto)
+        public async Task<LoginResponse> LoginAsync(LoginDto dto, HttpRequest request, HttpResponse response)
         {
             var user = await _userRepository.GetByEmailAsync(dto.Email);
             if (user == null || !PasswordHasher.Verify(dto.Password, user.PasswordHash))
@@ -72,10 +79,25 @@ namespace CookingCourseAPI.Services
                 throw new UnauthorizedException("Tài khoản người dùng đã khóa");
             }
 
-            string accessToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);
-            string refreshToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.RefreshTokenExpiration);
+            string accessToken = _jwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);
+            string refreshToken = _jwtHelper.GenerateToken(user, TokenExpirationHelper.RefreshTokenExpiration);
 
-            return new LoginResponse(user.Id, user.Name, user.Role, user.AvatarUrl, accessToken, refreshToken);
+            // Lưu refresh token xuống DB
+            var refreshTokenEntity = new RefreshToken
+            {
+                TokenHash = TokenHashHelper.Sha256Hex(refreshToken),
+                User = user,                                   // hoặc UserId = user.UserId
+                UserAgent = request.Headers.UserAgent.ToString(),
+                IpAddress = request.HttpContext.Connection.RemoteIpAddress?.ToString(),
+                ExpiredAt = DateTime.UtcNow.Add(TokenExpirationHelper.RefreshTokenExpiration)
+            };
+
+            await _refreshTokenRepository.AddAsync(refreshTokenEntity);
+
+            // Add refresh token vào httponly cookie
+            _refreshTokenCookieService.Add(response, refreshToken);
+
+            return new LoginResponse(user.Id, user.Name, user.Role, user.AvatarUrl, accessToken);
         }
 
         public async Task<bool> ForgotPasswordAsync(string email)
@@ -84,7 +106,7 @@ namespace CookingCourseAPI.Services
             if (user == null) return false;
 
             // Tạo token reset mật khẩu sử dụng GenerateToken từ JwtHelper
-            var resetToken = JwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);  // Sử dụng hàm GenerateToken đã có
+            var resetToken = _jwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);  // Sử dụng hàm GenerateToken đã có
             var tokenExpiration = DateTime.UtcNow.AddHours(1);  // Token hết hạn trong 1 giờ
 
             // Lưu token và thời gian hết hạn vào cơ sở dữ liệu
@@ -140,6 +162,35 @@ namespace CookingCourseAPI.Services
             await _userRepository.UpdateAsync(user);
 
             return true;
+        }
+
+        public async Task LogoutAsync(HttpRequest request, HttpResponse response)
+        {
+            // Lấy mã refresh token
+            string? refreshToken = _refreshTokenCookieService.Get(request);
+            if (string.IsNullOrWhiteSpace(refreshToken))
+            {
+                Console.WriteLine("Refresh bị trống");
+                _refreshTokenCookieService.Clear(response);
+                return;
+            }
+
+            // Kiểm tra mã refresh token
+            var refreshTokenEntity = await _refreshTokenRepository.GetByTokenHashAsync(TokenHashHelper.Sha256Hex(refreshToken));
+            if (refreshTokenEntity == null)
+            {
+                throw new NotFoundException("Refresh token không hợp lệ");
+            }
+
+            // Kiểm tra refresh token đã hết hạn chưa
+            if (refreshTokenEntity.ExpiredAt <= DateTime.UtcNow)
+            {
+                throw new UnauthorizedException("Refresh token đã hết hạn");
+            }
+
+            // Xóa token khỏi DB và xóa cookie
+            await _refreshTokenRepository.DeleteAsync(refreshTokenEntity);
+            _refreshTokenCookieService.Clear(response);
         }
     }
 }

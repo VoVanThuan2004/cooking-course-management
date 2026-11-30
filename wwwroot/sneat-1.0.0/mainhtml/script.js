@@ -166,6 +166,7 @@ async function loginUser() {
     try {
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password }),
         });
@@ -220,7 +221,20 @@ async function loginSuccess(token) {
     }
 }
 
-function handleLogout() {
+async function handleLogout() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/auth/logout`, {
+            method: 'POST',
+            credentials: 'include'
+        });
+
+        if (!response.ok) {
+            console.error('Logout API request failed:', await response.text());
+        }
+    } catch (err) {
+        console.error('Logout API request failed:', err);
+    }
+
     sessionStorage.clear();
     document.getElementById('loginBtn')?.classList.remove('d-none');
     document.getElementById('userDropdown')?.classList.add('d-none');

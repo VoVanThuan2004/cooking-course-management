@@ -1,0 +1,14 @@
+namespace CookingCourseAPI.Configuration
+{
+    public class CookieProperties
+    {
+        public const string SectionName = "RefreshTokenCookie";
+
+        public string Name { get; set; } = "refresh_token";
+        public bool HttpOnly { get; set; } = true;
+        public bool Secure { get; set; } = true;
+        public SameSiteMode SameSite { get; set; } = SameSiteMode.Strict;
+        public string Path { get; set; } = "/";
+        public string? Domain { get; set; }
+    }
+}

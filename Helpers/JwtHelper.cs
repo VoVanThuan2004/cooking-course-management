@@ -1,21 +1,31 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Models.Entities;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.Extensions.Configuration;
 
 namespace CookingCourseAPI.Helpers
 {
-    public static class JwtHelper
+    public class JwtHelper
     {
-        private static readonly string SecretKey = "A9!k72#Bd4$XzP0q!Lm5v@N1oR3e*UyCw6^GTzJh8&WsdMb9#A0VxZ%fE7HyKtLp"; // Nên đưa vào appsettings
-        private static readonly string Issuer = "CookingCourseAPI"; // Phải trùng với ValidIssuer
+        private readonly IConfiguration _configuration;
 
-        public static string GenerateToken(User user, TimeSpan expiration)
+        public JwtHelper(IConfiguration configuration)
         {
+            _configuration = configuration;
+        }
+
+        public string GenerateToken(User user, TimeSpan expiration)
+        {
+            var secretKey = _configuration["Jwt:Key"]
+                ?? throw new UnauthorizedException("JWT_SECRET_KEY is missing");
+
+            var issuer = _configuration["Jwt:Issuer"]
+                ?? throw new UnauthorizedException("JWT_ISSUER is missing");
+
             var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.ASCII.GetBytes(SecretKey);
+            var key = Encoding.UTF8.GetBytes(secretKey);
 
             var tokenDescriptor = new SecurityTokenDescriptor
             {
@@ -28,7 +38,7 @@ namespace CookingCourseAPI.Helpers
 
                 Expires = DateTime.UtcNow.Add(expiration),
 
-                Issuer = Issuer,
+                Issuer = issuer,
 
                 SigningCredentials = new SigningCredentials(
                     new SymmetricSecurityKey(key),

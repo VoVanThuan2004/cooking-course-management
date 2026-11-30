@@ -30,10 +30,11 @@ namespace CookingCourseAPI.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] LoginDto dto)
+        public async Task<IActionResult> Login(
+            [FromBody] LoginDto dto
+        )
         {
-            var result = await _authService.LoginAsync(dto);
-
+            var result = await _authService.LoginAsync(dto, Request, Response);
 
             return Ok(
                 ApiResponse<LoginResponse>.SuccessResponse(result, "Đăng nhập thành công")
@@ -77,5 +78,14 @@ namespace CookingCourseAPI.Controllers
         }
 
 
+        [HttpPost("logout")]
+        public async Task<IActionResult> Logout()
+        {
+            await _authService.LogoutAsync(Request, Response);
+
+            return Ok(
+                ApiResponse<object?>.SuccessResponse(null, "Đăng xuất tài khoản thành công")
+            );
+        }
     }
 }
