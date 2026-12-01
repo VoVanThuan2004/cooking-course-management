@@ -1,4 +1,7 @@
-﻿using CookingCourseAPI.Models.Entities;
+﻿using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
+using CookingCourseAPI.Wrappers;
 
 namespace CookingCourseAPI.Services
 {
@@ -6,8 +9,10 @@ namespace CookingCourseAPI.Services
     {
         Task<List<News>> GetAllNewsAsync();
         Task<News> GetNewsByIdAsync(int id);
-        Task<News> CreateNewsAsync(News news);
-        Task<News> UpdateNewsAsync(News news);
-        Task<bool> DeleteNewsAsync(int id);
+        Task<News> CreateNewsAsync(NewsDto newsDto);
+        Task<News> UpdateNewsAsync(int id, NewsDto newsDto);
+        Task DeleteNewsAsync(int id);
+
+        Task<PagedResult<NewsListItemResponse>> GetPagedNewsAsync(int page, int size);
     }
 }

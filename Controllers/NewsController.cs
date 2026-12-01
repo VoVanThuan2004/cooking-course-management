@@ -1,9 +1,10 @@
-﻿using CookingCourseAPI.Models.Entities;
+﻿using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Services;
+using CookingCourseAPI.Wrappers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace CookingCourseAPI.Controllers
 {
@@ -20,10 +21,15 @@ namespace CookingCourseAPI.Controllers
 
         // GET: api/news
         [HttpGet]
-        public async Task<ActionResult<List<News>>> GetAll()
+        public async Task<ActionResult<PagedResult<NewsListItemResponse>>> GetAll(
+            [FromQuery] int page = 1,
+            [FromQuery] int size = 10
+        )
         {
-            var newsList = await _service.GetAllNewsAsync();
-            return Ok(newsList);
+            var newsList = await _service.GetPagedNewsAsync(page, size);
+            return Ok(
+                ApiResponse<PagedResult<NewsListItemResponse>>.SuccessResponse(newsList, "Lấy danh sách tin tức thành công")
+            );
         }
 
         // GET: api/news/{id}
@@ -32,28 +38,28 @@ namespace CookingCourseAPI.Controllers
         {
             var news = await _service.GetNewsByIdAsync(id);
             if (news == null) return NotFound();
-            return Ok(news);
+            return Ok(
+                ApiResponse<News>.SuccessResponse(news, "Lấy danh sách tin tức thành công")
+            );
         }
 
         // POST: api/news
         [HttpPost]
-        public async Task<ActionResult<News>> Create([FromBody] News news)
+        [Authorize]
+        public async Task<ActionResult<ApiResponse<News>>> Create([FromBody] NewsDto newsDto)
         {
-            var created = await _service.CreateNewsAsync(news);
-            return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+            var newsCreated = await _service.CreateNewsAsync(newsDto);
+            return StatusCode(StatusCodes.Status201Created,
+                ApiResponse<News>.SuccessResponse(newsCreated, "Tạo tin tức thành công")
+            );
         }
 
         // PUT: api/news/{id}
         [HttpPut("{id}")]
-        public async Task<ActionResult<News>> Update(int id, [FromBody] News news)
+        public async Task<ActionResult<ApiResponse<News>>> Update(int id, [FromBody] NewsDto newsDto)
         {
-            var existingNews = await _service.GetNewsByIdAsync(id);
-            if (existingNews == null) return NotFound();
 
-            existingNews.Title = news.Title;
-            existingNews.Content = news.Content;
-
-            var updated = await _service.UpdateNewsAsync(existingNews);
+            var updated = await _service.UpdateNewsAsync(id, newsDto);
             return Ok(updated);
         }
 
@@ -61,10 +67,11 @@ namespace CookingCourseAPI.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _service.DeleteNewsAsync(id);
-            if (!result) return NotFound();
+            await _service.DeleteNewsAsync(id);
 
-            return NoContent();
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, "Xóa tin tức thành công")
+            );
         }
     }
 }

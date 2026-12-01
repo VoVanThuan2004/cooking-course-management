@@ -1,5 +1,9 @@
-﻿using CookingCourseAPI.Models.Entities;
+﻿using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
+using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Repositories;
+using CookingCourseAPI.Wrappers;
 
 namespace CookingCourseAPI.Services
 {
@@ -19,23 +23,56 @@ namespace CookingCourseAPI.Services
 
         public async Task<News> GetNewsByIdAsync(int id)
         {
-            return await _repository.GetByIdAsync(id);
+            var newDetail = await GetNewsById(id);
+
+            return newDetail;
         }
 
-        public async Task<News> CreateNewsAsync(News news)
+        public async Task<News> CreateNewsAsync(NewsDto newsDto)
         {
-            news.CreatedAt = DateTime.Now;
+            var news = new News
+            {
+                Title = newsDto.Title.Trim(),
+                Content = newsDto.Content.Trim(),
+                CreatedAt = DateTime.UtcNow
+            };
+
             return await _repository.AddAsync(news);
         }
 
-        public async Task<News> UpdateNewsAsync(News news)
+        public async Task<News> UpdateNewsAsync(int id, NewsDto newsDto)
         {
-            return await _repository.UpdateAsync(news);
+            var newsCurrent = await GetNewsById(id);
+
+            newsCurrent.Title = newsDto.Title.Trim();
+            newsCurrent.Content = newsDto.Content.Trim();
+
+            return await _repository.UpdateAsync(newsCurrent);
         }
 
-        public async Task<bool> DeleteNewsAsync(int id)
+        public async Task DeleteNewsAsync(int id)
         {
-            return await _repository.DeleteAsync(id);
+            var news = await GetNewsById(id);
+
+            await _repository.DeleteAsync(news);
+        }
+
+        public async Task<PagedResult<NewsListItemResponse>> GetPagedNewsAsync(int page, int size)
+        {
+            var total = await _repository.CountAsync();
+            var news = await _repository.GetPagedAsync(page, size);
+
+            return new PagedResult<NewsListItemResponse>(news, total, page, size);
+        }
+
+        public async Task<News> GetNewsById(int id)
+        {
+            var newDetail = await _repository.GetByIdAsync(id);
+            if (newDetail == null)
+            {
+                throw new NotFoundException("Tin tức không tồn tại");
+            }
+            return newDetail;
         }
     }
 }

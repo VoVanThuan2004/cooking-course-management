@@ -1,5 +1,6 @@
 ﻿using CookingCourseAPI.Data;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using Microsoft.EntityFrameworkCore;
 
 namespace CookingCourseAPI.Repositories
@@ -18,7 +19,7 @@ namespace CookingCourseAPI.Repositories
             return await _context.News.OrderByDescending(n => n.CreatedAt).ToListAsync();
         }
 
-        public async Task<News> GetByIdAsync(int id)
+        public async Task<News?> GetByIdAsync(int id)
         {
             return await _context.News.FindAsync(id);
         }
@@ -37,16 +38,34 @@ namespace CookingCourseAPI.Repositories
             return news;
         }
 
-        public async Task<bool> DeleteAsync(int id)
+        public async Task DeleteAsync(News news)
         {
-            var news = await _context.News.FindAsync(id);
-            if (news != null)
+            _context.News.Remove(news);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<int> CountAsync()
+        {
+            return await _context.News.CountAsync();
+        }
+
+        public async Task<List<NewsListItemResponse>> GetPagedAsync(int page, int size)
+        {
+            return await _context.News
+            .OrderByDescending(n => n.CreatedAt)
+            .Skip((page - 1) * size)
+            .Take(size)
+            .Select(n => new NewsListItemResponse
             {
-                _context.News.Remove(news);
-                await _context.SaveChangesAsync();
-                return true;
-            }
-            return false;
+                Id = n.Id,
+                Title = n.Title,
+                // Cắt 200 ký tự ngay trong SQL, không kéo cả Content về
+                Excerpt = n.Content.Length > 200
+                ? n.Content.Substring(0, 200) + "..."
+                : n.Content,
+                CreatedAt = n.CreatedAt
+            })
+            .ToListAsync();
         }
     }
 }
