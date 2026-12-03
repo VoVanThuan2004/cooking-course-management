@@ -1,8 +1,11 @@
 ﻿using CookingCourseAPI.Data;
 using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Repositories;
 using CookingCourseAPI.Services.Interfaces;
+using CookingCourseAPI.Wrappers;
 using Microsoft.EntityFrameworkCore;
 
 namespace CookingCourseAPI.Services
@@ -35,34 +38,36 @@ namespace CookingCourseAPI.Services
             return user;
         }
 
-        public async Task<UserProfileDto?> GetProfileAsync(int id)
+        public async Task<UserResponse> GetProfileAsync(int id)
         {
             var user = await _userRepository.GetByIdAsync(id);
-            if (user == null) return null;
+            if (user == null)
+            {
+                throw new UnauthorizedException("Người dùng không hợp lệ");
+            }
+            ;
 
-            var dto = new UserProfileDto
+            var userResponse = new UserResponse
             {
                 Id = user.Id,
                 Name = user.Name,
                 Email = user.Email,
                 Bio = user.Bio,
-                AvatarUrl = user.AvatarUrl
+                AvatarUrl = user.AvatarUrl,
+                Role = user.Role,
+                IsLocked = user.IsLocked
             };
 
-            return dto;
+            return userResponse;
         }
-        public async Task<List<UserListDto>> GetAllUsersAsync()
+        public async Task<PagedResult<UserResponse>> GetAllUsersAsync(int page, int size)
         {
-            var userList = await _userRepository.GetAllAsync();
-            var userDtos = userList.Select(u => new UserListDto
-            {
-                Id = u.Id,
-                Name = u.Name,
-                Email = u.Email,
-                Role = u.Role,
-                IsLocked = u.IsLocked // Thêm dòng này để ánh xạ trạng thái khóa
-            }).ToList();
-            return userDtos;
+            var total = await _userRepository.CountByAsync();
+
+            var userList = await _userRepository.GetPagedAsync(page, size);
+
+
+            return new PagedResult<UserResponse>(userList, total, page, size);
         }
 
 
@@ -99,7 +104,10 @@ namespace CookingCourseAPI.Services
         public async Task<bool> ToggleUserLockAsync(int userId)
         {
             var user = await _userRepository.GetByIdAsync(userId);
-            if (user == null) return false;
+            if (user == null)
+            {
+                throw new NotFoundException("Người dùng không tồn tại");
+            }
 
             user.IsLocked = !user.IsLocked;
             await _userRepository.UpdateAsync(user);

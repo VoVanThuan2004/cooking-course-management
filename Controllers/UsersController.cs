@@ -4,6 +4,7 @@ using CookingCourseAPI.Models.Entities;
 using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Services;
 using CookingCourseAPI.Services.Interfaces;
+using CookingCourseAPI.Wrappers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,7 @@ namespace CookingCourseAPI.Controllers
             _userService = userService;
             _courseService = courseService;
         }
+
         [Authorize]
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile()
@@ -31,9 +33,10 @@ namespace CookingCourseAPI.Controllers
                 return Unauthorized("Không tìm thấy thông tin người dùng trong token");
             var userId = int.Parse(userIdClaim.Value);
             var profile = await _userService.GetProfileAsync(userId);
-            if (profile == null) return NotFound();
 
-            return Ok(profile);
+            return Ok(
+                ApiResponse<UserResponse>.SuccessResponse(profile, "Lấy thông tin người dùng thành công")
+            );
         }
         // PUT: api/users/{id}
         //[Authorize]
@@ -59,13 +62,16 @@ namespace CookingCourseAPI.Controllers
 
         [HttpGet("users")]
         [Authorize(Roles = RoleConstants.Admin)]
-        public async Task<IActionResult> GetAllUser()
+        public async Task<ActionResult<PagedResult<UserResponse>>> GetAllUser(
+            [FromQuery] int page = 1,
+            [FromQuery] int size = 10
+        )
         {
-            var userslist = await _userService.GetAllUsersAsync();
-            if (userslist == null || !userslist.Any())
-                return NotFound("Không tìm thấy người dùng nào.");
+            PagedResult<UserResponse> userResponses = await _userService.GetAllUsersAsync(page, size);
 
-            return Ok(userslist);
+            return Ok(
+                ApiResponse<PagedResult<UserResponse>>.SuccessResponse(userResponses, "Lấy danh sách người dùng thành công")
+            );
         }
         [HttpPut("users/{id}/role")]
         [Authorize(Roles = "Admin")]
@@ -79,7 +85,7 @@ namespace CookingCourseAPI.Controllers
                 return NotFound("Không tìm thấy người dùng.");
 
             var result = await _userService.UpdateUserRoleAsync(id, newRole);
-            if (result==null)
+            if (result == null)
                 return StatusCode(500, "Cập nhật vai trò thất bại.");
 
             return Ok(new { message = "Cập nhật vai trò thành công." });
@@ -92,17 +98,16 @@ namespace CookingCourseAPI.Controllers
             var courses = await _courseService.GetCoursesByUserIdAsync(userId);
             return Ok(ApiResponse<IEnumerable<Course>>.SuccessResponse(courses));
         }
+
         [HttpPut("users/{id}/lock")]
         [Authorize(Roles = RoleConstants.Admin)]
         public async Task<IActionResult> ToggleUserLock(int id)
         {
-            var user = await _userService.GetUserByIdAsync(id);
-            if (user == null)
-                return NotFound("Không tìm thấy người dùng.");
-
             var isLocked = await _userService.ToggleUserLockAsync(id);
             var message = isLocked ? "Tài khoản đã bị khóa." : "Tài khoản đã được mở khóa.";
-            return Ok(new { message });
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, message)
+            );
         }
 
 
