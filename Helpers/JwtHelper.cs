@@ -31,9 +31,9 @@ namespace CookingCourseAPI.Helpers
             {
                 Subject = new ClaimsIdentity(new[]
                 {
-                    new Claim("id", user.Id.ToString()),
-                    new Claim("name", user.Name),
-                    new Claim("role", user.Role),
+                    new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+                    new Claim(ClaimTypes.Name, user.Name),
+                    new Claim(ClaimTypes.Role, user.Role),
                 }),
 
                 Expires = DateTime.UtcNow.Add(expiration),
