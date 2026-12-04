@@ -4,7 +4,7 @@ namespace CookingCourseAPI.Repositories
 {
     public interface IProgressRepository
     {
-        Task<CourseProgress> GetCourseProgressAsync(string userId, int courseId);
+        Task<CourseProgress> GetCourseProgressAsync(int userId, int courseId);
         Task AddCourseProgressAsync(CourseProgress progress);
 
         Task<Course> GetCourseByIdAsync(int courseId);
@@ -16,15 +16,15 @@ namespace CookingCourseAPI.Repositories
         Task<int> GetCompletedLessonsAsync(int courseId, int currentCourseVideoId);
 
         Task<List<Course>> GetCoursesInLearningPathAsync(int learningPathId);
-        Task<int> GetCompletedCoursesCountAsync(string userId, List<int> courseIds);
+        Task<int> GetCompletedCoursesCountAsync(int userId, List<int> courseIds);
 
         Task<LearningPath> GetLearningPathByCourseIdAsync(int courseId);
         Task<LearningPathProgress> GetLearningPathProgressAsync(string userId, int pathId);
         Task AddLearningPathProgressAsync(LearningPathProgress progress);
 
         // ✅ Các phương thức mới
-        Task AddCompletedCourseVideoAsync(string userId, int courseId, int courseVideoId);
-        Task<List<int>> GetCompletedCourseVideoIdsAsync(string userId, int courseId);
+        Task AddCompletedCourseVideoAsync(int userId, int courseId, int courseVideoId);
+        Task<List<int>> GetCompletedCourseVideoIdsAsync(int userId, int courseId);
 
         Task SaveChangesAsync();
     }

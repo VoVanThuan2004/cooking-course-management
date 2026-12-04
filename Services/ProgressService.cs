@@ -14,7 +14,7 @@ namespace CookingCourseAPI.Services
             _repository = repository;
         }
 
-        public async Task<object> GetCourseProgressAsync(string userId, int courseId)
+        public async Task<object> GetCourseProgressAsync(int userId, int courseId)
         {
             var progress = await _repository.GetCourseProgressAsync(userId, courseId);
             if (progress == null) return null;
@@ -31,7 +31,7 @@ namespace CookingCourseAPI.Services
             };
         }
 
-        public async Task<CourseProgressResult> UpdateCourseProgressAsync(string userId, int courseId, int courseVideoId)
+        public async Task<CourseProgressResult> UpdateCourseProgressAsync(int userId, int courseId, int courseVideoId)
         {
             // Lấy hoặc tạo tiến trình
             var progress = await _repository.GetCourseProgressAsync(userId, courseId);
@@ -90,7 +90,7 @@ namespace CookingCourseAPI.Services
             };
         }
 
-        public async Task<List<int>> GetCompletedLessonIdsAsync(string userId, int courseId)
+        public async Task<List<int>> GetCompletedLessonIdsAsync(int userId, int courseId)
         {
             return await _repository.GetCompletedCourseVideoIdsAsync(userId, courseId);
         }

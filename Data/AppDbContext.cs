@@ -114,11 +114,45 @@ namespace CookingCourseAPI.Data
                  .HasForeignKey<Recipe>(r => r.CourseVideoId)
                  .OnDelete(DeleteBehavior.Cascade);
 
+            // CourseProgress relationships
+            modelBuilder.Entity<CourseProgress>()
+                .HasOne(cp => cp.User)
+                .WithMany(u => u.CourseProgresses)
+                .HasForeignKey(cp => cp.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CourseProgress>()
+                .HasOne(cp => cp.Course)
+                .WithMany(c => c.CourseProgresses)
+                .HasForeignKey(cp => cp.CourseId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // Đánh index
+            modelBuilder.Entity<CourseProgress>()
+                .HasIndex(cp => new { cp.UserId, cp.CourseId })
+                .IsUnique();
+
+            // CompletedCourseVideo relationships
             modelBuilder.Entity<CompletedCourseVideo>()
-            .HasOne(c => c.CourseProgress)
-            .WithMany(cp => cp.CompletedCourseVideos)
-            .HasForeignKey(c => c.CourseProgressId)
-            .OnDelete(DeleteBehavior.Cascade);
+                .HasOne(ccv => ccv.CourseVideo)
+                .WithMany(cv => cv.CompletedCourseVideos)
+                .HasForeignKey(ccv => ccv.CourseVideoId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<CompletedCourseVideo>()
+                .HasOne(ccv => ccv.CourseProgress)
+                .WithMany(cp => cp.CompletedCourseVideos)
+                .HasForeignKey(ccv => ccv.CourseProgressId)
+                .OnDelete(DeleteBehavior.NoAction);
+            
+            // Đánh index
+            modelBuilder.Entity<CompletedCourseVideo>()
+                .HasIndex(ccv => new
+                {
+                    ccv.CourseProgressId,
+                    ccv.CourseVideoId
+                })
+                .IsUnique();
         }
     }
 }

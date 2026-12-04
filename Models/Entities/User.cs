@@ -22,4 +22,5 @@ public class User
     public ICollection<Comment> Comments { get; set; }
     public ICollection<FavoriteRecipe> FavoriteRecipes { get; set; }
     public ICollection<Rating> Ratings { get; set; }
+    public List<CourseProgress> CourseProgresses { get; set; } = new();
 }

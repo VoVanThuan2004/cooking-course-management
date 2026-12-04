@@ -13,7 +13,7 @@ namespace CookingCourseAPI.Repositories
             _context = context;
         }
 
-        public async Task<CourseProgress> GetCourseProgressAsync(string userId, int courseId)
+        public async Task<CourseProgress> GetCourseProgressAsync(int userId, int courseId)
         {
             return await _context.CourseProgresses
                 .Include(p => p.CompletedCourseVideos) // Include để truy xuất danh sách
@@ -69,7 +69,7 @@ namespace CookingCourseAPI.Repositories
                 .ToListAsync();
         }
 
-        public async Task<int> GetCompletedCoursesCountAsync(string userId, List<int> courseIds)
+        public async Task<int> GetCompletedCoursesCountAsync(int userId, List<int> courseIds)
         {
             return await _context.CourseProgresses
                 .Where(cp => cp.UserId == userId && courseIds.Contains(cp.CourseId) && cp.IsCourseCompleted)
@@ -94,7 +94,7 @@ namespace CookingCourseAPI.Repositories
         }
 
         // ✅ Thêm video vào danh sách đã hoàn thành
-        public async Task AddCompletedCourseVideoAsync(string userId, int courseId, int courseVideoId)
+        public async Task AddCompletedCourseVideoAsync(int userId, int courseId, int courseVideoId)
         {
             var progress = await GetCourseProgressAsync(userId, courseId);
             if (progress == null) return;
@@ -114,7 +114,7 @@ namespace CookingCourseAPI.Repositories
         }
 
         // ✅ Lấy danh sách video đã hoàn thành
-        public async Task<List<int>> GetCompletedCourseVideoIdsAsync(string userId, int courseId)
+        public async Task<List<int>> GetCompletedCourseVideoIdsAsync(int userId, int courseId)
         {
             var progress = await _context.CourseProgresses
                 .Include(p => p.CompletedCourseVideos)

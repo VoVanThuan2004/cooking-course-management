@@ -179,7 +179,10 @@ namespace CookingCourseAPI.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CourseProgressId");
+                    b.HasIndex("CourseVideoId");
+
+                    b.HasIndex("CourseProgressId", "CourseVideoId")
+                        .IsUnique();
 
                     b.ToTable("CompletedCourseVideos");
                 });
@@ -192,8 +195,14 @@ namespace CookingCourseAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImagePublicId")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ImageUrl")
@@ -232,11 +241,15 @@ namespace CookingCourseAPI.Migrations
                     b.Property<DateTime>("LastUpdated")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("UserId", "CourseId")
+                        .IsUnique();
 
                     b.ToTable("CourseProgresses");
                 });
@@ -250,6 +263,9 @@ namespace CookingCourseAPI.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
@@ -638,10 +654,37 @@ namespace CookingCourseAPI.Migrations
                     b.HasOne("CookingCourseAPI.Models.Entities.CourseProgress", "CourseProgress")
                         .WithMany("CompletedCourseVideos")
                         .HasForeignKey("CourseProgressId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("CookingCourseAPI.Models.Entities.CourseVideo", "CourseVideo")
+                        .WithMany("CompletedCourseVideos")
+                        .HasForeignKey("CourseVideoId")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
                     b.Navigation("CourseProgress");
+
+                    b.Navigation("CourseVideo");
+                });
+
+            modelBuilder.Entity("CookingCourseAPI.Models.Entities.CourseProgress", b =>
+                {
+                    b.HasOne("CookingCourseAPI.Models.Entities.Course", "Course")
+                        .WithMany("CourseProgresses")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("User", "User")
+                        .WithMany("CourseProgresses")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("CookingCourseAPI.Models.Entities.CourseVideo", b =>
@@ -778,6 +821,8 @@ namespace CookingCourseAPI.Migrations
 
             modelBuilder.Entity("CookingCourseAPI.Models.Entities.Course", b =>
                 {
+                    b.Navigation("CourseProgresses");
+
                     b.Navigation("Enrollments");
 
                     b.Navigation("Videos");
@@ -790,6 +835,8 @@ namespace CookingCourseAPI.Migrations
 
             modelBuilder.Entity("CookingCourseAPI.Models.Entities.CourseVideo", b =>
                 {
+                    b.Navigation("CompletedCourseVideos");
+
                     b.Navigation("Recipe")
                         .IsRequired();
                 });
@@ -809,6 +856,8 @@ namespace CookingCourseAPI.Migrations
                     b.Navigation("Blogs");
 
                     b.Navigation("Comments");
+
+                    b.Navigation("CourseProgresses");
 
                     b.Navigation("Enrollments");
 

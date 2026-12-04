@@ -40,7 +40,7 @@ namespace CookingCourseAPI.Controllers
 
         // API để lấy tiến trình khóa học
         [HttpGet("get-course-progress/{userId}/{courseId}")]
-        public async Task<IActionResult> GetCourseProgress(string userId, int courseId)
+        public async Task<IActionResult> GetCourseProgress(int userId, int courseId)
         {
             var result = await _progressService.GetCourseProgressAsync(userId, courseId);
             if (result == null) return NotFound("Không tìm thấy tiến trình học.");
@@ -57,7 +57,7 @@ namespace CookingCourseAPI.Controllers
         }
         // API để lấy danh sách bài học đã hoàn thành theo user + course
         [HttpGet("user/{userId}/course/{courseId}/completed")]
-        public async Task<IActionResult> GetCompletedLessons(string userId, int courseId)
+        public async Task<IActionResult> GetCompletedLessons(int userId, int courseId)
         {
             var completedLessonIds = await _progressService.GetCompletedLessonIdsAsync(userId, courseId);
             return Ok(new { completedLessonIds });
