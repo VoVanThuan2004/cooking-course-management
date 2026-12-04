@@ -47,16 +47,19 @@ namespace CookingCourseAPI.Controllers
             var result = await _authService.ForgotPasswordAsync(dto.Email);
             if (!result)
                 return NotFound("Không tìm thấy người dùng với email này.");
-            return Ok(new { message = "Email đặt lại mật khẩu đã được gửi." });
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, "Email đặt lại mật khẩu đã được gửi.")
+            );
         }
 
         [HttpPost("reset-password")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
         {
-            var result = await _authService.ResetPasswordAsync(dto.Email, dto.Token, dto.NewPassword);
-            if (!result)
-                return BadRequest("Token không hợp lệ hoặc đã hết hạn.");
-            return Ok(new { message = "Đặt lại mật khẩu thành công." });
+            await _authService.ResetPasswordAsync(dto.Email, dto.Token, dto.NewPassword);
+
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, "Đặt lại mật khẩu thành công.")
+            );
         }
 
         [Authorize]
@@ -70,11 +73,11 @@ namespace CookingCourseAPI.Controllers
                 return Unauthorized("ID người dùng không hợp lệ.");
             }
 
-            var result = await _authService.ChangePasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
-            if (!result)
-                return BadRequest("Mật khẩu hiện tại không đúng.");
+            await _authService.ChangePasswordAsync(userId, dto.CurrentPassword, dto.NewPassword);
 
-            return Ok(new { message = "Đổi mật khẩu thành công." });
+            return Ok(
+                ApiResponse<object>.SuccessResponse(null, "Đổi mật khẩu thành công.")
+            );
         }
 
 

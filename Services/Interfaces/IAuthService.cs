@@ -9,8 +9,8 @@ namespace CookingCourseAPI.Services.Interfaces
         Task RegisterAsync(RegisterDto dto);
         Task<LoginResponse> LoginAsync(LoginDto dto, HttpRequest request, HttpResponse response);
         Task<bool> ForgotPasswordAsync(string email);
-        Task<bool> ResetPasswordAsync(string email, string token, string newPassword);
-        Task<bool> ChangePasswordAsync(int userId, string currentPassword, string newPassword);
+        Task ResetPasswordAsync(string email, string token, string newPassword);
+        Task ChangePasswordAsync(int userId, string currentPassword, string newPassword);
         Task LogoutAsync(HttpRequest request, HttpResponse response);
         Task<string> RefreshTokenAsync(HttpRequest request);
     }

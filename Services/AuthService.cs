@@ -103,7 +103,11 @@ namespace CookingCourseAPI.Services
         public async Task<bool> ForgotPasswordAsync(string email)
         {
             var user = await _userRepository.FindByEmailAsync(email);
-            if (user == null) return false;
+            if (user == null)
+            {
+                throw new UnauthorizedException("Người dùng không hợp lệ");
+            }
+            
 
             // Tạo token reset mật khẩu sử dụng GenerateToken từ JwtHelper
             var resetToken = _jwtHelper.GenerateToken(user, TokenExpirationHelper.AccessTokenExpiration);  // Sử dụng hàm GenerateToken đã có
@@ -129,39 +133,47 @@ namespace CookingCourseAPI.Services
         }
 
         // Đặt lại mật khẩu
-        public async Task<bool> ResetPasswordAsync(string email, string token, string newPassword)
+        public async Task ResetPasswordAsync(string email, string token, string newPassword)
         {
             var user = await _userRepository.FindByEmailAsync(email);
-            if (user == null) return false;
+            if (user == null)
+            {
+                throw new UnauthorizedException("Người dùng không hợp lệ");
+            }
+            ;
 
             // Kiểm tra token và thời gian hết hạn
             if (user.PasswordResetToken != token || user.PasswordResetTokenExpiration < DateTime.UtcNow)
-                return false;  // Token không hợp lệ hoặc đã hết hạn
+            {
+                throw new UnauthorizedException("Token không hợp lệ hoặc đã hết hạn");
+            }
 
             // Cập nhật mật khẩu mới
             user.PasswordHash = PasswordHasher.Hash(newPassword);
             user.PasswordResetToken = null;  // Xóa token sau khi sử dụng
             user.PasswordResetTokenExpiration = null;  // Xóa thời gian hết hạn của token
             await _userRepository.UpdateAsync(user);
-
-            return true;
         }
 
         // Thay đổi mật khẩu của người dùng
-        public async Task<bool> ChangePasswordAsync(int userId, string currentPassword, string newPassword)
+        public async Task ChangePasswordAsync(int userId, string currentPassword, string newPassword)
         {
             var user = await _userRepository.FindByIdAsync(userId);
-            if (user == null) return false;
+            if (user == null)
+            {
+                throw new UnauthorizedException("Người dùng không hợp lệ");
+            }
+            ;
 
             // Kiểm tra mật khẩu hiện tại của người dùng
             if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
-                return false;
+            {
+                throw new UnauthorizedException("Mật khẩu không hợp lệ");
+            }
 
             // Cập nhật mật khẩu mới
             user.PasswordHash = PasswordHasher.Hash(newPassword);
             await _userRepository.UpdateAsync(user);
-
-            return true;
         }
 
         public async Task LogoutAsync(HttpRequest request, HttpResponse response)
