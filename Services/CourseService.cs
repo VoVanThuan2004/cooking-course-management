@@ -10,6 +10,9 @@ using CookingCourseAPI.Services;
 using CookingCourseAPI.Models.Responses;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using CookingCourseAPI.Wrappers;
+using CookingCourseAPI.Exceptions;
+using CookingCourseAPI;
 
 public class CourseService : ICourseService
 {
@@ -17,6 +20,7 @@ public class CourseService : ICourseService
     private readonly ICourseVideoRepository _courseVideoRepository;
     private readonly IGenericRepository<Enrollment> _enrollCourseRepository;
     private readonly IGenericRepository<Recipe> _recipeRepository;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly PhotoService photo;
 
 
@@ -24,23 +28,43 @@ public class CourseService : ICourseService
         ICourseRepository courseRepository,
         ICourseVideoRepository courseVideoRepository,
         IGenericRepository<Enrollment> enrollCourseRepository,
-        IGenericRepository<Recipe> recipeRepository,PhotoService photoService)
+        IGenericRepository<Recipe> recipeRepository, IUnitOfWork unitOfWork, PhotoService photoService)
     {
         _courseRepository = courseRepository;
         _courseVideoRepository = courseVideoRepository;
         _enrollCourseRepository = enrollCourseRepository;
         _recipeRepository = recipeRepository;
+        _unitOfWork = unitOfWork;
         photo = photoService;
     }
 
-    public async Task<IEnumerable<Course>> GetAllCoursesAsync()
+    public async Task<PagedResult<CourseResponse>> GetAllCoursesAsync(int page, int pageSize)
     {
-        return await _courseRepository.GetAllAsync();
+        var total = await _courseRepository.CountByAsync();
+
+        var courseResponses = await _courseRepository.GetPagedAsync(page, pageSize);
+
+        return new PagedResult<CourseResponse>(courseResponses, total, page, pageSize);
     }
 
-    public async Task<Course?> GetCourseByIdAsync(int id)
+    public async Task<CourseResponse> GetCourseByIdAsync(int id)
     {
-        return await _courseRepository.GetCourseByIdAsync(id);
+        var course = await _courseRepository.GetByIdAsync(id);
+        if (course == null)
+        {
+            throw new NotFoundException("Khóa học không tồn tại");
+        }
+
+        return new CourseResponse
+        {
+            Id = course.Id,
+            Name = course.Name,
+            Description = course.Description,
+            Price = course.Price,
+            ImageUrl = course.ImageUrl,
+            IsFree = course.IsFree,
+            CreatedAt = course.CreatedAt
+        };
     }
 
     public async Task<bool> AddCourseAsync(Course course)
@@ -49,9 +73,11 @@ public class CourseService : ICourseService
 
         if (course.Videos != null && course.Videos.Any())
         {
+            var position = 1;
             foreach (var video in course.Videos)
             {
                 video.CourseId = course.Id;
+                video.Position = position++;
                 await _courseVideoRepository.AddAsync(video);
             }
         }
@@ -59,169 +85,46 @@ public class CourseService : ICourseService
         return await _courseRepository.SaveChangesAsync();
     }
 
-    public async Task<bool> UpdateCourseAsync(int courseId, CourseCreateDto updatedCourseDto)
+    public async Task DeleteCourseAsync(int id)
     {
-        //var existingCourse = await _courseRepository.GetCourseByIdAsync(courseId);
-        //if (existingCourse == null)
-        //    throw new InvalidOperationException("Khóa học không tồn tại.");
-
-        //// Update basic course information
-        //existingCourse.Name = updatedCourseDto.Name;
-        //existingCourse.Description = updatedCourseDto.Description;
-        //existingCourse.Price = updatedCourseDto.Price;
-        //existingCourse.IsFree = updatedCourseDto.IsFree;
-
-        //// Handle videos
-        //if (updatedCourseDto.Videos != null)
-        //{
-        //    // Create a list of video IDs from the DTO
-        //    var updatedVideoIds = updatedCourseDto.Videos
-        //        .Where(v => v.Id > 0)
-        //        .Select(v => v.Id)
-        //        .ToList();
-
-        //    // Delete videos that are no longer in the updated list
-        //    foreach (var oldVideo in existingCourse.Videos.ToList())
-        //    {
-        //        if (!updatedVideoIds.Contains(oldVideo.Id))
-        //        {
-        //            // Remove video and associated recipe
-        //            existingCourse.Videos.Remove(oldVideo);
-        //            var oldRecipe = await _recipeRepository.GetFirstOrDefaultAsync(r => r.CourseVideoId == oldVideo.Id);
-        //            if (oldRecipe != null)
-        //            {
-        //                await _recipeRepository.DeleteAsync(oldRecipe);
-        //            }
-        //            await _courseVideoRepository.DeleteAsync(oldVideo);
-        //        }
-        //    }
-
-        //    // Update or add videos
-        //    foreach (var videoDto in updatedCourseDto.Videos)
-        //    {
-        //        if (videoDto.Id > 0)
-        //        {
-        //            // Update existing video
-        //            var video = existingCourse.Videos.FirstOrDefault(v => v.Id == videoDto.Id);
-        //            if (video != null)
-        //            {
-        //                video.Title = videoDto.Title;
-        //                video.Url = videoDto.Url;
-
-        //                // Update or add recipe
-        //                var recipe = await _recipeRepository.GetFirstOrDefaultAsync(r => r.CourseVideoId == video.Id);
-        //                if (!string.IsNullOrWhiteSpace(videoDto.RecipeTitle))
-        //                {
-        //                    if (recipe == null)
-        //                    {
-        //                        // Add new recipe
-        //                        recipe = new Recipe
-        //                        {
-        //                            Title = videoDto.RecipeTitle,
-        //                            Instructions = videoDto.Instructions,
-        //                            Ingredients = videoDto.Ingredients,
-        //                            CookingTips = videoDto.CookingTips,
-        //                            CourseVideoId = video.Id
-        //                        };
-        //                        await _recipeRepository.AddAsync(recipe);
-        //                    }
-        //                    else
-        //                    {
-        //                        // Update existing recipe
-        //                        recipe.Title = videoDto.RecipeTitle;
-        //                        recipe.Instructions = videoDto.Instructions;
-        //                        recipe.Ingredients = videoDto.Ingredients;
-        //                        recipe.CookingTips = videoDto.CookingTips;
-        //                    }
-        //                }
-        //                else if (recipe != null)
-        //                {
-        //                    // Delete recipe if no recipe data is provided
-        //                    await _recipeRepository.DeleteAsync(recipe);
-        //                }
-        //            }
-        //        }
-        //        else
-        //        {
-        //            // Add new video
-        //            var newVideo = new CourseVideo
-        //            {
-        //                Title = videoDto.Title,
-        //                Url = videoDto.Url,
-        //                CourseId = courseId
-        //            };
-        //            await _courseVideoRepository.AddAsync(newVideo);
-        //            await _courseVideoRepository.SaveChangesAsync(); // Ensure ID is generated
-
-        //            // Add recipe for new video if provided
-        //            if (!string.IsNullOrWhiteSpace(videoDto.RecipeTitle))
-        //            {
-        //                var newRecipe = new Recipe
-        //                {
-        //                    Title = videoDto.RecipeTitle,
-        //                    Instructions = videoDto.Instructions,
-        //                    Ingredients = videoDto.Ingredients,
-        //                    CookingTips = videoDto.CookingTips,
-        //                    CourseVideoId = newVideo.Id
-        //                };
-        //                await _recipeRepository.AddAsync(newRecipe);
-        //            }
-        //        }
-        //    }
-        //}
-        //else
-        //{
-        //    // If no videos are provided, clear all existing videos and recipes
-        //    foreach (var oldVideo in existingCourse.Videos.ToList())
-        //    {
-        //        var oldRecipe = await _recipeRepository.GetFirstOrDefaultAsync(r => r.CourseVideoId == oldVideo.Id);
-        //        if (oldRecipe != null)
-        //        {
-        //            await _recipeRepository.DeleteAsync(oldRecipe);
-        //        }
-        //        existingCourse.Videos.Remove(oldVideo);
-        //        await _courseVideoRepository.DeleteAsync(oldVideo);
-        //    }
-        //}
-
-        //// Save changes
-        //await _courseRepository.UpdateAsync(existingCourse);
-        //var savedCount = await _courseRepository.SaveChangesAsync();
-        //await _courseVideoRepository.SaveChangesAsync();
-        //await _recipeRepository.SaveChangesAsync();
-        //if(savedCount == true)
-        //{
-        //    return true;
-        //}
-        return false; // Return true if any changes were saved
-    }
-
-
-
-
-    public async Task<bool> DeleteCourseAsync(int id)
-    {
-        // Lấy khóa học theo ID
         var course = await _courseRepository.GetCourseByIdAsync(id);
 
-        // Nếu không tìm thấy khóa học, trả về false
-        if (course == null) return false;
-
-        // Kiểm tra xem có video nào không
-        if (course.Videos != null)
+        if (course == null)
         {
-            foreach (var video in course.Videos)
-            {
-                // Xóa từng video liên quan
-                await _courseVideoRepository.DeleteAsync(video);
-            }
+            throw new NotFoundException("Khóa học không tồn tại");
         }
 
-        // Xóa khóa học
-        await _courseRepository.DeleteAsync(course);
+        var imagePublicId = course.ImagePublicId;
 
-        // Lưu thay đổi và trả về kết quả
-        return await _courseRepository.SaveChangesAsync();
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            if (course.Videos != null)
+            {
+                foreach (var video in course.Videos)
+                {
+                    await _courseVideoRepository.DeleteAsync(video);
+                }
+            }
+
+            await _courseRepository.DeleteAsync(course);
+            await _unitOfWork.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+
+        try
+        {
+            await photo.DeleteImageAsync(imagePublicId);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Course image deletion failed: {ex.Message}");
+        }
     }
     public async Task<(bool Success, string Message)> EnrollUserInCourseAsync(int userId, int courseId)
     {
@@ -254,165 +157,61 @@ public class CourseService : ICourseService
         return await _courseRepository.GetVideosByCourseIdAsync(courseId);
     }
 
-    public async Task<Course> AddCourseWithVideosAsync(CourseCreateDto courseCreateDto)
+    public async Task<CourseDetailResponse> CreateCourseWithVideosAsync(CourseCreateDto courseCreateDto)
     {
         if (courseCreateDto == null)
-            throw new ArgumentNullException(nameof(courseCreateDto));
+            throw new BadRequestException("Dữ liệu khóa học không hợp lệ.");
 
-        string urlImage = null;
+        if (courseCreateDto.Videos == null || !courseCreateDto.Videos.Any())
+            throw new BadRequestException("Phải có ít nhất 1 video.");
 
-        // Try uploading image (with better exception logging)
+        string? imageUrl = null;
+        string? imagePublicId = null;
+
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
         try
         {
             if (courseCreateDto.Image != null)
             {
-                urlImage = await photo.UploadImageAsync(courseCreateDto.Image);
-                if (string.IsNullOrEmpty(urlImage))
-                {
-                    // Log here if needed
-                    throw new InvalidOperationException("Image upload failed.");
-                }
+                (imageUrl, imagePublicId) = await photo.UploadImageWithPublicIdAsync(courseCreateDto.Image);
+                if (string.IsNullOrEmpty(imageUrl))
+                    throw new BadRequestException("Upload ảnh khóa học thất bại.");
             }
-        }
-        catch (Exception ex)
-        {
-            // Log exception
-            Console.Error.WriteLine($"Image upload failed: {ex.Message}");
-            throw; // Re-throw the exception after logging it
-        }
 
-        // Create course object
-        var course = new Course
-        {
-            Name = courseCreateDto.Name,
-            Description = courseCreateDto.Description,
-            Price = courseCreateDto.Price,
-            IsFree = courseCreateDto.IsFree,
-            ImageUrl = urlImage
-        };
-
-        try
-        {
-            // Add the course and save changes (ensures course.Id is set before adding videos)
-            await _courseRepository.AddAsync(course);
-            await _courseRepository.SaveChangesAsync(); // Save to get the course.Id
-        }
-        catch (Exception ex)
-        {
-            // Handle repository save failure (optional logging)
-            Console.Error.WriteLine($"Course creation failed: {ex.Message}");
-            throw;
-        }
-
-        // Add videos and related recipes (if any)
-        if (courseCreateDto.Videos != null && courseCreateDto.Videos.Any())
-        {
-            var recipeList = new List<Recipe>();  // Prepare list for batch insertion
-
-            foreach (var videoDto in courseCreateDto.Videos)
+            var course = new Course
             {
+                Name = courseCreateDto.Name,
+                Description = courseCreateDto.Description,
+                Price = courseCreateDto.Price,
+                IsFree = courseCreateDto.IsFree,
+                ImageUrl = imageUrl!,
+                ImagePublicId = imagePublicId
+            };
+
+            await _courseRepository.AddAsync(course);
+
+            var videoResponses = new List<VideoResponse>();
+
+            for (var i = 0; i < courseCreateDto.Videos.Count; i++)
+            {
+                var videoDto = courseCreateDto.Videos[i];
+
                 var video = new CourseVideo
                 {
                     Title = videoDto.Title,
                     Url = videoDto.Url,
+                    Position = i + 1,
                     CourseId = course.Id
                 };
 
-                try
-                {
-                    // Add video and save changes
-                    await _courseVideoRepository.AddAsync(video);
-                    // No save here yet, to allow batch saving later
-
-                    // Check for recipe data
-                    if (!string.IsNullOrWhiteSpace(videoDto.Recipe.Title) &&
-                        !string.IsNullOrWhiteSpace(videoDto.Recipe.Instructions))
-                    {
-                        var recipe = new Recipe
-                        {
-                            Title = videoDto.Recipe.Title,
-                            Instructions = videoDto.Recipe.Instructions,
-                            Ingredients = videoDto.Recipe.Ingredients,  // Add Ingredients
-                            CookingTips = videoDto.Recipe.CookingTips,  // Add CookingTips
-                            CourseVideoId = video.Id
-                        };
-
-                        // Add recipe to list (don't save immediately)
-                        recipeList.Add(recipe);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Handle video creation failure
-                    Console.Error.WriteLine($"Video/recipe creation failed: {ex.Message}");
-                    throw; // You might want to rethrow or handle differently based on your requirements
-                }
-            }
-
-            // Save all recipes at once in batch
-            if (recipeList.Any())
-            {
-                await _recipeRepository.AddRangeAsync(recipeList);
-                await _recipeRepository.SaveChangesAsync(); // Save all recipes in batch
-            }
-
-            // Save all videos at once (already done above with video save)
-            await _courseVideoRepository.SaveChangesAsync();
-        }
-
-        return course;
-    }
-
-    public async Task<bool> CheckUserEnrollmentAsync(int userId, int courseId)
-    {
-        return await _courseRepository.IsUserEnrolledAsync(userId, courseId);
-    }
-    public async Task<Course> UpdateCourseWithVideosAsync(int id, CourseCreateDto courseCreateDto)
-    {
-        // Tìm khóa học hiện tại
-        var existingCourse = await _courseRepository.GetByIdAsync(id);
-
-        if (existingCourse == null)
-        {
-            throw new ArgumentException("Course not found.");
-        }
-
-        // Cập nhật thông tin khóa học
-        existingCourse.Name = courseCreateDto.Name;
-        existingCourse.Description = courseCreateDto.Description;
-        existingCourse.Price = courseCreateDto.Price;
-        existingCourse.IsFree = courseCreateDto.IsFree;
-
-        // Nếu có hình ảnh mới, cập nhật lại
-        if (courseCreateDto.Image != null)
-        {
-            string urlImage = await photo.UploadImageAsync(courseCreateDto.Image);
-            existingCourse.ImageUrl = urlImage;
-        }
-
-        // Cập nhật video cho khóa học
-        if (courseCreateDto.Videos != null && courseCreateDto.Videos.Any())
-        {
-            // Xóa tất cả video cũ trước khi cập nhật
-            var existingVideos = await _courseVideoRepository.GetVideosByCourseIdAsync(id);
-            await _courseVideoRepository.RemoveRange(existingVideos);  // Xóa video cũ trước khi thêm video mới
-
-            foreach (var videoDto in courseCreateDto.Videos)
-            {
-                var video = new CourseVideo
-                {
-                    Title = videoDto.Title,
-                    Url = videoDto.Url,
-                    CourseId = existingCourse.Id
-                };
-
                 await _courseVideoRepository.AddAsync(video);
-                await _courseVideoRepository.SaveChangesAsync();
 
-                // Cập nhật công thức nếu có
-                if (!string.IsNullOrWhiteSpace(videoDto.Recipe.Title) && !string.IsNullOrWhiteSpace(videoDto.Recipe.Instructions))
+                Recipe? recipe = null;
+                if (videoDto.Recipe != null &&
+                    !string.IsNullOrWhiteSpace(videoDto.Recipe.Title) &&
+                    !string.IsNullOrWhiteSpace(videoDto.Recipe.Instructions))
                 {
-                    var recipe = new Recipe
+                    recipe = new Recipe
                     {
                         Title = videoDto.Recipe.Title,
                         Instructions = videoDto.Recipe.Instructions,
@@ -421,16 +220,179 @@ public class CourseService : ICourseService
                         CourseVideoId = video.Id
                     };
 
-                    // Thêm công thức vào cơ sở dữ liệu
                     await _recipeRepository.AddAsync(recipe);
                 }
+
+                videoResponses.Add(MapVideoResponse(video, recipe));
             }
+
+            var response = MapCourseDetailResponse(course, videoResponses);
+
+            await _unitOfWork.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return response;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            await photo.DeleteImageAsync(imagePublicId);
+            throw;
+        }
+    }
+
+    public async Task<bool> CheckUserEnrollmentAsync(int userId, int courseId)
+    {
+        return await _courseRepository.IsUserEnrolledAsync(userId, courseId);
+    }
+    public async Task<CourseDetailResponse> UpdateCourseWithVideosAsync(int id, CourseCreateDto courseCreateDto)
+    {
+        if (courseCreateDto == null)
+            throw new BadRequestException("Dữ liệu khóa học không hợp lệ.");
+
+        if (courseCreateDto.Videos == null || !courseCreateDto.Videos.Any())
+            throw new BadRequestException("Phải có ít nhất 1 video.");
+
+        var existingCourse = await _courseRepository.GetByIdAsync(id);
+        if (existingCourse == null)
+            throw new NotFoundException("Khóa học không tồn tại");
+
+        var oldImagePublicId = existingCourse.ImagePublicId;
+        string? imageUrl = null;
+        string? imagePublicId = null;
+
+        await using var transaction = await _unitOfWork.BeginTransactionAsync();
+        try
+        {
+            existingCourse.Name = courseCreateDto.Name;
+            existingCourse.Description = courseCreateDto.Description;
+            existingCourse.Price = courseCreateDto.Price;
+            existingCourse.IsFree = courseCreateDto.IsFree;
+
+            if (courseCreateDto.Image != null)
+            {
+                (imageUrl, imagePublicId) = await photo.UploadImageWithPublicIdAsync(courseCreateDto.Image);
+                if (string.IsNullOrEmpty(imageUrl))
+                    throw new BadRequestException("Upload ảnh khóa học thất bại.");
+
+                existingCourse.ImageUrl = imageUrl;
+                existingCourse.ImagePublicId = imagePublicId;
+            }
+
+            var existingVideos = await _courseVideoRepository.GetVideosByCourseIdAsync(id);
+            await _courseVideoRepository.RemoveRange(existingVideos);
+
+            var videoResponses = new List<VideoResponse>();
+
+            for (var i = 0; i < courseCreateDto.Videos.Count; i++)
+            {
+                var videoDto = courseCreateDto.Videos[i];
+
+                var video = new CourseVideo
+                {
+                    Title = videoDto.Title,
+                    Url = videoDto.Url,
+                    Position = i + 1,
+                    CourseId = existingCourse.Id
+                };
+
+                await _courseVideoRepository.AddAsync(video);
+
+                Recipe? recipe = null;
+                if (videoDto.Recipe != null &&
+                    !string.IsNullOrWhiteSpace(videoDto.Recipe.Title) &&
+                    !string.IsNullOrWhiteSpace(videoDto.Recipe.Instructions))
+                {
+                    recipe = new Recipe
+                    {
+                        Title = videoDto.Recipe.Title,
+                        Instructions = videoDto.Recipe.Instructions,
+                        Ingredients = videoDto.Recipe.Ingredients,
+                        CookingTips = videoDto.Recipe.CookingTips,
+                        CourseVideoId = video.Id
+                    };
+
+                    await _recipeRepository.AddAsync(recipe);
+                }
+
+                videoResponses.Add(MapVideoResponse(video, recipe));
+            }
+
+            var response = MapCourseDetailResponse(existingCourse, videoResponses);
+
+            await _unitOfWork.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            if (courseCreateDto.Image != null && !string.IsNullOrWhiteSpace(oldImagePublicId))
+            {
+                try
+                {
+                    await photo.DeleteImageAsync(oldImagePublicId);
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"Old course image deletion failed: {ex.Message}");
+                }
+            }
+
+            return response;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            await photo.DeleteImageAsync(imagePublicId);
+            throw;
+        }
+    }
+
+    public async Task<List<VideoResponse>> GetAllVideosByCourseIdAsync(int courseId)
+    {
+        // 1. Kiểm tra courseId
+        var course = await _courseRepository.GetByIdAsync(courseId);
+        if (course == null)
+        {
+            throw new NotFoundException("Khóa học không tồn tại");
         }
 
-        // Lưu thay đổi vào cơ sở dữ liệu
-        await _courseRepository.SaveChangesAsync();
-        await _recipeRepository.SaveChangesAsync();
+        // 2. Lấy danh sách videos từ khóa học
+        var videos = await _courseVideoRepository.GetAllByCourseIdAsync(courseId);
 
-        return existingCourse;
+        return videos;
+    }
+
+    private static VideoResponse MapVideoResponse(CourseVideo video, Recipe? recipe)
+    {
+        return new VideoResponse
+        {
+            Id = video.Id,
+            Title = video.Title,
+            Url = video.Url,
+            Position = video.Position,
+            Recipe = recipe == null
+                ? null
+                : new RecipeResponse
+                {
+                    Id = recipe.Id,
+                    Title = recipe.Title,
+                    Instructions = recipe.Instructions,
+                    Ingredients = recipe.Ingredients,
+                    CookingTips = recipe.CookingTips
+                }
+        };
+    }
+
+    private static CourseDetailResponse MapCourseDetailResponse(Course course, List<VideoResponse> videos)
+    {
+        return new CourseDetailResponse
+        {
+            Id = course.Id,
+            Name = course.Name,
+            Description = course.Description,
+            Price = course.Price,
+            ImageUrl = course.ImageUrl,
+            IsFree = course.IsFree,
+            CreatedAt = course.CreatedAt,
+            Videos = videos
+        };
     }
 }

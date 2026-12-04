@@ -1,5 +1,6 @@
 ﻿using CookingCourseAPI.Data;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using Microsoft.EntityFrameworkCore;
 
 namespace CookingCourseAPI.Repositories
@@ -8,8 +9,9 @@ namespace CookingCourseAPI.Repositories
     {
         private readonly AppDbContext _context;
 
-        
-        public CourseRepository(AppDbContext context) : base(context) {
+
+        public CourseRepository(AppDbContext context) : base(context)
+        {
             _context = context;
         }
 
@@ -32,12 +34,38 @@ namespace CookingCourseAPI.Repositories
         {
             return await _context.CourseVideos
                                  .Where(v => v.CourseId == courseId)
+                                 .OrderBy(v => v.Position)
+                                 .ThenBy(v => v.Id)
                                  .ToListAsync();
         }
         public async Task<bool> IsUserEnrolledAsync(int userId, int courseId)
         {
             return await _context.Enrollments
                 .AnyAsync(e => e.UserId == userId && e.CourseId == courseId);
+        }
+
+        public async Task<int> CountByAsync()
+        {
+            return await _context.Courses.CountAsync();
+        }
+
+        public async Task<List<CourseResponse>> GetPagedAsync(int page, int pageSize)
+        {
+            return await _context.Courses
+                .OrderByDescending(c => c.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(c => new CourseResponse
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Price = c.Price,
+                    ImageUrl = c.ImageUrl,
+                    IsFree = c.IsFree,
+                    CreatedAt = c.CreatedAt
+                })
+                .ToListAsync();
         }
 
     }

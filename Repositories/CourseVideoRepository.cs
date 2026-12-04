@@ -1,6 +1,7 @@
 ﻿using CookingCourseAPI.Data;
 using CookingCourseAPI.DTOs;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Repositories;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,9 +13,11 @@ public class CourseVideoRepository : GenericRepository<CourseVideo>, ICourseVide
     {
         _context = context;
     }
-    public async Task<CourseVideo> GetByIdAsync(int id)
+    public async Task<CourseVideo?> GetByIdAsync(int id)
     {
-        return await _context.CourseVideos.FindAsync(id);  // Trả về video theo ID
+        return await _context.CourseVideos
+        .Include(cv => cv.Recipe)   // Trả về video theo ID
+        .FirstOrDefaultAsync(cv => cv.Id == id);
     }
 
     public async Task<IEnumerable<CourseVideo>> GetAllAsync()
@@ -26,6 +29,8 @@ public class CourseVideoRepository : GenericRepository<CourseVideo>, ICourseVide
     {
         return await _context.CourseVideos
                              .Where(v => v.CourseId == courseId)
+                             .OrderBy(v => v.Position)
+                             .ThenBy(v => v.Id)
                              .ToListAsync();  // Sử dụng ToListAsync() sau khi thêm namespace
     }
     public async Task<IEnumerable<Recipe>> GetRecipesByVideoIdAsync(int videoId)
@@ -34,49 +39,51 @@ public class CourseVideoRepository : GenericRepository<CourseVideo>, ICourseVide
                              .Where(r => r.CourseVideoId == videoId)
                              .ToListAsync();
     }
-    public async Task<VideoWithRecipesDto> GetVideoWithRecipeAsync(int videoId)
+
+    public async Task<VideoResponse> GetVideoWithRecipeAsync(int videoId)
     {
         // Lấy video và công thức 
         var video = await _context.CourseVideos
                                   .Include(v => v.Recipe)
+                                  .Select(v => new VideoResponse
+                                  {
+                                      Id = v.Id,
+                                      Title = v.Title,
+                                      Url = v.Url,
+                                      Position = v.Position,
+                                      Recipe = new RecipeResponse
+                                      {
+                                          Id = v.Recipe.Id,
+                                          Title = v.Recipe.Title,
+                                          Instructions = v.Recipe.Instructions,
+                                          Ingredients = v.Recipe.Ingredients,
+                                          CookingTips = v.Recipe.CookingTips
+                                      }
+                                  })
                                   .FirstOrDefaultAsync(v => v.Id == videoId);
 
-        // Nếu video không tồn tại, trả về null
-        if (video == null) return null;
-
-        // Lấy công thức của video
-        var recipe = video.Recipe;
-
-        // Nếu không có công thức, trả về DTO với Recipe = null
-        if (recipe == null)
-        {
-            return new VideoWithRecipesDto
-            {
-                Title = video.Title,
-                Url = video.Url,
-                Recipe = null // Không có công thức
-            };
-        }
-
-        // Nếu có công thức, ánh xạ thành DTO và trả về
-        return new VideoWithRecipesDto
-        {
-            Title = video.Title,
-            Url = video.Url,
-            Recipe = new RecipeDto
-            {
-                Id = recipe.Id,
-                Title = recipe.Title,
-                Instructions = recipe.Instructions,
-                Ingredients = recipe.Ingredients,
-                CookingTips = recipe.CookingTips
-            }
-        };
+        return video;
     }
     public async Task RemoveRange(IEnumerable<CourseVideo> videos)
     {
         _context.Set<CourseVideo>().RemoveRange(videos);
         await _context.SaveChangesAsync();
+    }
+
+    public async Task<List<VideoResponse>> GetAllByCourseIdAsync(int courseId)
+    {
+        return await _context.CourseVideos
+        .Where(c => c.CourseId == courseId)
+        .OrderBy(c => c.Position)
+        .ThenBy(c => c.Id)
+        .Select(c => new VideoResponse
+        {
+            Id = c.Id,
+            Title = c.Title,
+            Url = c.Url,
+            Position = c.Position
+        })
+        .ToListAsync();
     }
 
 }

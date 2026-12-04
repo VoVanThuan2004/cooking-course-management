@@ -1,5 +1,6 @@
 ﻿using CookingCourseAPI.DTOs;
 using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Models.Responses;
 
 namespace CookingCourseAPI.Repositories
 {
@@ -9,8 +10,9 @@ namespace CookingCourseAPI.Repositories
         Task<CourseVideo> GetByIdAsync(int id);
         Task<IEnumerable<CourseVideo>> GetAllAsync();
         Task<IEnumerable<Recipe>> GetRecipesByVideoIdAsync(int videoId);
-        Task<VideoWithRecipesDto> GetVideoWithRecipeAsync(int videoId);
+        Task<VideoResponse> GetVideoWithRecipeAsync(int videoId);
 
         Task RemoveRange(IEnumerable<CourseVideo> videos);
+        Task<List<VideoResponse>> GetAllByCourseIdAsync(int courseId);
     }
 }
