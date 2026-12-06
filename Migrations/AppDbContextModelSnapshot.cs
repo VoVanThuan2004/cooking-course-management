@@ -33,9 +33,6 @@ namespace CookingCourseAPI.Migrations
                     b.Property<int>("BlogId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("CommentId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -43,9 +40,11 @@ namespace CookingCourseAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.PrimitiveCollection<string>("Likes")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -57,7 +56,7 @@ namespace CookingCourseAPI.Migrations
 
                     b.HasIndex("BlogId");
 
-                    b.HasIndex("CommentId");
+                    b.HasIndex("ParentCommentId");
 
                     b.HasIndex("UserId");
 
@@ -79,8 +78,10 @@ namespace CookingCourseAPI.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ImagePublicId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.PrimitiveCollection<string>("Likes")
@@ -131,6 +132,24 @@ namespace CookingCourseAPI.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("BlogReports");
+                });
+
+            modelBuilder.Entity("CookingCourseAPI.Models.Entities.CommentLike", b =>
+                {
+                    b.Property<int>("CommentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CommentId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CommentLikes");
                 });
 
             modelBuilder.Entity("CookingCourseAPI.Models.Entities.CommentReport", b =>
@@ -326,6 +345,9 @@ namespace CookingCourseAPI.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImageUrl")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Title")
@@ -582,12 +604,12 @@ namespace CookingCourseAPI.Migrations
                     b.HasOne("CookingCourseAPI.Models.Entities.Blog", "Blog")
                         .WithMany("Comments")
                         .HasForeignKey("BlogId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Comment", null)
+                    b.HasOne("Comment", "ParentComment")
                         .WithMany("Replies")
-                        .HasForeignKey("CommentId");
+                        .HasForeignKey("ParentCommentId");
 
                     b.HasOne("User", "User")
                         .WithMany("Comments")
@@ -596,6 +618,8 @@ namespace CookingCourseAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("Blog");
+
+                    b.Navigation("ParentComment");
 
                     b.Navigation("User");
                 });
@@ -630,6 +654,25 @@ namespace CookingCourseAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CookingCourseAPI.Models.Entities.CommentLike", b =>
+                {
+                    b.HasOne("Comment", "Comment")
+                        .WithMany("Likes")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("CookingCourseAPI.Models.Entities.CommentReport", b =>
                 {
                     b.HasOne("Comment", "Comment")
@@ -641,7 +684,7 @@ namespace CookingCourseAPI.Migrations
                     b.HasOne("User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Comment");
@@ -809,6 +852,8 @@ namespace CookingCourseAPI.Migrations
 
             modelBuilder.Entity("Comment", b =>
                 {
+                    b.Navigation("Likes");
+
                     b.Navigation("Replies");
                 });
 
