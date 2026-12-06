@@ -62,7 +62,12 @@ namespace CookingCourseAPI.Services
             var total = await _repository.CountAsync();
             var news = await _repository.GetPagedAsync(page, size);
 
-            return new PagedResult<NewsListItemResponse>(news, total, page, size);
+            return new PagedResult<NewsListItemResponse>(
+                news.Select(n => MapToNewsResponse(n)).ToList(), 
+                total, 
+                page, 
+                size
+            );
         }
 
         public async Task<News> GetNewsById(int id)
@@ -73,6 +78,20 @@ namespace CookingCourseAPI.Services
                 throw new NotFoundException("Tin tức không tồn tại");
             }
             return newDetail;
+        }
+
+        private NewsListItemResponse MapToNewsResponse(News n)
+        {
+            return new NewsListItemResponse
+            {
+                Id = n.Id,
+                Title = n.Title,
+                // Cắt 200 ký tự ngay trong SQL, không kéo cả Content về
+                Excerpt = n.Content.Length > 200
+                    ? n.Content.Substring(0, 200) + "..."
+                    : n.Content,
+                CreatedAt = n.CreatedAt
+            };
         }
     }
 }

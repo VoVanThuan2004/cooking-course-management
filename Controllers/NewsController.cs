@@ -58,9 +58,10 @@ namespace CookingCourseAPI.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<ApiResponse<News>>> Update(int id, [FromBody] NewsDto newsDto)
         {
-
-            var updated = await _service.UpdateNewsAsync(id, newsDto);
-            return Ok(updated);
+            var newsUpdated = await _service.UpdateNewsAsync(id, newsDto);
+            return Ok(
+                ApiResponse<News>.SuccessResponse(newsUpdated, "Cập nhật tin tức thành công")
+            );
         }
 
         // DELETE: api/news/{id}

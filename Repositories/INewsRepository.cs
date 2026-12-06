@@ -11,6 +11,6 @@ namespace CookingCourseAPI.Repositories
         Task<News> UpdateAsync(News news);
         Task DeleteAsync(News news);
         Task<int> CountAsync();
-        Task<List<NewsListItemResponse>> GetPagedAsync(int page, int size);
+        Task<List<News>> GetPagedAsync(int page, int size);
     }
 }

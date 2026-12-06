@@ -49,22 +49,22 @@ namespace CookingCourseAPI.Repositories
             return await _context.News.CountAsync();
         }
 
-        public async Task<List<NewsListItemResponse>> GetPagedAsync(int page, int size)
+        public async Task<List<News>> GetPagedAsync(int page, int size)
         {
             return await _context.News
             .OrderByDescending(n => n.CreatedAt)
             .Skip((page - 1) * size)
             .Take(size)
-            .Select(n => new NewsListItemResponse
-            {
-                Id = n.Id,
-                Title = n.Title,
-                // Cắt 200 ký tự ngay trong SQL, không kéo cả Content về
-                Excerpt = n.Content.Length > 200
-                ? n.Content.Substring(0, 200) + "..."
-                : n.Content,
-                CreatedAt = n.CreatedAt
-            })
+            // .Select(n => new NewsListItemResponse
+            // {
+            //     Id = n.Id,
+            //     Title = n.Title,
+            //     // Cắt 200 ký tự ngay trong SQL, không kéo cả Content về
+            //     Excerpt = n.Content.Length > 200
+            //     ? n.Content.Substring(0, 200) + "..."
+            //     : n.Content,
+            //     CreatedAt = n.CreatedAt
+            // })
             .ToListAsync();
         }
     }
