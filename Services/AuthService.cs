@@ -57,7 +57,7 @@ namespace CookingCourseAPI.Services
                 Email = dto.Email,
                 PasswordHash = PasswordHasher.Hash(dto.Password),
                 Role = "User",
-                AvatarUrl = "https://khoinguonsangtao.vn/wp-content/uploads/2022/08/anh-meme-meo-cute-cuc-cung.jpg",
+                AvatarUrl = null,
                 Bio = "Chưa cập nhật",
                 IsLocked = false
             };

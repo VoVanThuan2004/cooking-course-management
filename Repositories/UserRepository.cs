@@ -54,7 +54,7 @@ namespace CookingCourseAPI.Repositories
 
         public async Task<int> CountByAsync()
         {
-            return await _context.Users.CountAsync();
+            return await _context.Users.CountAsync(u => u.Role == RoleConstants.User);
         }
     }
 
