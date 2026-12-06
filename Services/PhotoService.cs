@@ -19,6 +19,7 @@ namespace CookingCourseAPI.Services
             var uploadParams = new ImageUploadParams
             {
                 File = new FileDescription(file.FileName, stream),
+                Folder = "cooking_course",
                 Transformation = new Transformation().Crop("fill").Gravity("face")
             };
 
