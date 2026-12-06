@@ -333,14 +333,18 @@ Quy ước:
 
 | Method | Endpoint                          | Mô tả                        | Xác thực |
 | ------ | --------------------------------- | ---------------------------- | -------- |
-| GET    | `/api/blogs`                      | Danh sách blog               | —        |
-| GET    | `/api/blogs/{id}`                 | Chi tiết blog                | —        |
-| GET    | `/api/blogs/paged`                | Danh sách blog có phân trang | —        |
-| POST   | `/api/blogs`                      | Tạo blog                     | —        |
-| PUT    | `/api/blogs/{id}`                 | Cập nhật blog                | —        |
-| DELETE | `/api/blogs/{id}`                 | Xóa blog                     | —        |
+| GET    | `/api/blogs`                      | Danh sách blog có phân trang | —        |
+| GET    | `/api/blogs/{blogId}`             | Chi tiết blog                | —        |
+| POST   | `/api/blogs`                      | Tạo blog                     | Bearer   |
+| PUT    | `/api/blogs/{blogId}`             | Cập nhật blog                | Bearer   |
+| DELETE | `/api/blogs/{blogId}`             | Xóa blog                     | Bearer   |
 | POST   | `/api/blogs/like/{blogId}`        | Like / bỏ like blog          | —        |
 | GET    | `/api/blogs/{blogId}/likes/count` | Đếm lượt like của blog       | —        |
+
+- `GET /api/blogs` nhận `page`, `pageSize`.
+- `POST` và `PUT` dùng `multipart/form-data`, có thể gửi kèm `Image`; `Title`/`Content` bắt buộc khi tạo.
+- `POST`/`PUT`/`DELETE` lấy `userId` từ JWT; chỉ tác giả hoặc Admin được sửa/xóa.
+- `ImagePublicId` được lưu nội bộ để xóa ảnh Cloudinary, không trả về client.
 
 ### 10.5. Comments — `/api/comments`
 
@@ -379,12 +383,13 @@ Quy ước:
 
 ### 10.9. Progress — `/api/progress`
 
-| Method | Endpoint                                                     | Mô tả                           | Xác thực |
-| ------ | ------------------------------------------------------------ | ------------------------------- | -------- |
-| POST   | `/api/progress/complete-lesson`                              | Đánh dấu hoàn thành bài học     | —        |
-| GET    | `/api/progress/get-course-progress/{userId}/{courseId}`      | Tiến độ khóa học                | —        |
-| GET    | `/api/progress/get-learning-path-progress/{userId}/{pathId}` | Tiến độ lộ trình học            | —        |
-| GET    | `/api/progress/user/{userId}/course/{courseId}/completed`    | Danh sách bài học đã hoàn thành | —        |
+| Method | Endpoint                                                                    | Mô tả                                | Xác thực |
+| ------ | --------------------------------------------------------------------------- | ------------------------------------ | -------- |
+| POST   | `/api/progress/courses/{courseId}/course-videos/{courseVideoId}/complete`   | Đánh dấu hoàn thành video khóa học   | Bearer   |
+| GET    | `/api/progress/courses/{courseId}`                                          | Tiến độ khóa học của user hiện tại   | Bearer   |
+| GET    | `/api/progress/learning-paths/{learningPathId}`                             | Tiến độ lộ trình học của user hiện tại | Bearer   |
+
+`userId` được lấy từ JWT, không truyền trong URL hoặc body. Danh sách video đã hoàn thành nằm trong trường `completedCourseVideoIds` của response tiến độ khóa học.
 
 ### 10.10. News — `/api/news`
 
