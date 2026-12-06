@@ -20,6 +20,7 @@ namespace CookingCourseAPI.Services
             {
                 Title = dto.Title,
                 Description = dto.Description,
+                ImageUrl = string.IsNullOrWhiteSpace(dto.ImageUrl) ? null : dto.ImageUrl.Trim(),
                 LearningPathCourses = dto.CourseIds.Select(id => new LearningPathCourse
                 {
                     CourseId = id
@@ -36,6 +37,7 @@ namespace CookingCourseAPI.Services
 
             learningPath.Title = dto.Title;
             learningPath.Description = dto.Description;
+            learningPath.ImageUrl = string.IsNullOrWhiteSpace(dto.ImageUrl) ? null : dto.ImageUrl.Trim();
 
             // Cập nhật danh sách khóa học
             learningPath.LearningPathCourses.Clear();
@@ -63,6 +65,7 @@ namespace CookingCourseAPI.Services
                 Id = lp.Id,
                 Title = lp.Title,
                 Description = lp.Description,
+                ImageUrl = lp.ImageUrl,
                 CourseIds = lp.LearningPathCourses?
                     .Select(lpc => lpc.CourseId)
                     .ToList() ?? new List<int>()
@@ -79,6 +82,7 @@ namespace CookingCourseAPI.Services
                 Id = lp.Id,
                 Title = lp.Title,
                 Description = lp.Description,
+                ImageUrl = lp.ImageUrl,
                 CourseIds = lp.LearningPathCourses?
                     .Select(lpc => lpc.CourseId)
                     .ToList() ?? new List<int>()
