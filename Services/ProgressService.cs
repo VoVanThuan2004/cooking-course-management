@@ -1,4 +1,6 @@
-﻿using CookingCourseAPI.DTOs;
+﻿using CookingCourseAPI;
+using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Models.Entities;
 using CookingCourseAPI.Repositories;
 using CookingCourseAPI.Services.Interfaces;
@@ -8,91 +10,147 @@ namespace CookingCourseAPI.Services
     public class ProgressService : IProgressService
     {
         private readonly IProgressRepository _repository;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public ProgressService(IProgressRepository repository)
+        public ProgressService(IProgressRepository repository, IUnitOfWork unitOfWork)
         {
             _repository = repository;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task<object> GetCourseProgressAsync(int userId, int courseId)
+        public async Task<CourseProgressResponse> GetCourseProgressAsync(int userId, int courseId)
         {
-            var progress = await _repository.GetCourseProgressAsync(userId, courseId);
-            if (progress == null) return null;
-
-            var course = await _repository.GetCourseByIdAsync(courseId);
-            var completedVideoIds = await _repository.GetCompletedCourseVideoIdsAsync(userId, courseId);
-
-            return new
+            var course = await _repository.GetCourseWithVideosAsync(courseId);
+            if (course == null)
             {
-                CourseTitle = course?.Name ?? "Không rõ",
-                IsCourseCompleted = progress.IsCourseCompleted,
-                LastUpdated = progress.LastUpdated,
-                CompletedCourseVideoIds = completedVideoIds
+                throw new NotFoundException("Khóa học không tồn tại.");
+            }
+
+            var progress = await _repository.GetCourseProgressAsync(userId, courseId);
+            var totalCourseVideos = course.Videos?.Count ?? 0;
+            var completedCourseVideoIds = GetCompletedCourseVideoIds(course, progress);
+            var completedCourseVideos = completedCourseVideoIds.Count;
+
+            return new CourseProgressResponse
+            {
+                CourseId = course.Id,
+                CourseTitle = course.Name,
+                IsCourseCompleted = totalCourseVideos > 0 && completedCourseVideos >= totalCourseVideos,
+                LastUpdated = progress?.LastUpdated,
+                TotalCourseVideos = totalCourseVideos,
+                CompletedCourseVideos = completedCourseVideos,
+                CompletedCourseVideoIds = completedCourseVideoIds
             };
         }
 
-        public async Task<CourseProgressResult> UpdateCourseProgressAsync(int userId, int courseId, int courseVideoId)
+        public async Task<CompleteCourseVideoResponse> CompleteCourseVideoAsync(int userId, int courseId, int courseVideoId)
         {
-            // Lấy hoặc tạo tiến trình
+            var course = await _repository.GetCourseWithVideosAsync(courseId);
+            if (course == null)
+            {
+                throw new NotFoundException("Khóa học không tồn tại.");
+            }
+
+            var courseVideos = course.Videos?.ToList() ?? new List<CourseVideo>();
+            if (courseVideos.Count == 0)
+            {
+                throw new BadRequestException("Khóa học chưa có video nào.");
+            }
+
+            var currentCourseVideo = courseVideos.FirstOrDefault(v => v.Id == courseVideoId);
+            if (currentCourseVideo == null)
+            {
+                throw new BadRequestException("Video không thuộc khóa học này.");
+            }
+
+            var isEnrolled = await _repository.IsUserEnrolledAsync(userId, courseId);
+            if (!isEnrolled)
+            {
+                throw new ForbiddenException("Bạn cần đăng ký khóa học trước khi cập nhật tiến độ.");
+            }
+
             var progress = await _repository.GetCourseProgressAsync(userId, courseId);
             if (progress == null)
             {
                 progress = new CourseProgress
                 {
                     UserId = userId,
-                    CourseId = courseId,
-                    IsCourseCompleted = false,
-                    LastUpdated = DateTime.UtcNow,
-                    CompletedCourseVideos = new List<CompletedCourseVideo>()
+                    CourseId = courseId
                 };
                 await _repository.AddCourseProgressAsync(progress);
-                await _repository.SaveChangesAsync(); // cần lưu lại để lấy Progress.Id
             }
 
-            // Thêm video vào danh sách đã hoàn thành (chỉ thêm nếu chưa có)
-            await _repository.AddCompletedCourseVideoAsync(userId, courseId, courseVideoId);
+            var alreadyCompleted = progress.CompletedCourseVideos
+                .Any(cv => cv.CourseVideoId == courseVideoId);
 
-            // Lấy lại tiến trình sau khi cập nhật
-            progress = await _repository.GetCourseProgressAsync(userId, courseId);
-
-            var totalVideos = await _repository.GetTotalLessonsAsync(courseId);
-            var completedVideos = (await _repository.GetCompletedCourseVideoIdsAsync(userId, courseId)).Count;
-
-            if (completedVideos == totalVideos && !progress.IsCourseCompleted)
+            if (!alreadyCompleted)
             {
-                progress.IsCourseCompleted = true;
-                progress.LastUpdated = DateTime.UtcNow;
-                await _repository.SaveChangesAsync();
+                progress.CompletedCourseVideos.Add(new CompletedCourseVideo
+                {
+                    CourseVideoId = courseVideoId
+                });
             }
 
-            var currentVideo = await _repository.GetLessonAsync(courseVideoId);
-            var completedVideoIds = await _repository.GetCompletedCourseVideoIdsAsync(userId, courseId);
+            var completedCourseVideoIds = GetCompletedCourseVideoIds(course, progress);
+            var completedCourseVideos = completedCourseVideoIds.Count;
 
-            return new CourseProgressResult
+            progress.IsCourseCompleted = courseVideos.Count > 0 && completedCourseVideos >= courseVideos.Count;
+            progress.LastUpdated = DateTime.UtcNow;
+
+            await _unitOfWork.SaveChangesAsync();
+
+            return new CompleteCourseVideoResponse
             {
-                message = "Cập nhật tiến trình thành công.",
-                isCourseCompleted = progress.IsCourseCompleted,
-                currentLessonTitle = currentVideo?.Title,
-                completedLessonIds = completedVideoIds
+                CourseId = course.Id,
+                CurrentCourseVideoId = currentCourseVideo.Id,
+                CurrentCourseVideoTitle = currentCourseVideo.Title,
+                IsCourseCompleted = progress.IsCourseCompleted,
+                LastUpdated = progress.LastUpdated,
+                TotalCourseVideos = courseVideos.Count,
+                CompletedCourseVideos = completedCourseVideos,
+                CompletedCourseVideoIds = completedCourseVideoIds
             };
         }
 
-
-        public async Task<object> GetLearningPathProgressAsync(string userId, int pathId)
+        public async Task<LearningPathProgressResponse> GetLearningPathProgressAsync(int userId, int learningPathId)
         {
-            var pathProgress = await _repository.GetLearningPathProgressAsync(userId, pathId);
-            if (pathProgress == null) return null;
+            var progress = await _repository.GetLearningPathProgressAsync(userId, learningPathId);
 
-            return new
+            if (progress == null)
             {
-                IsPathCompleted = pathProgress.IsPathCompleted,
-                LastUpdated = pathProgress.LastUpdated
+                return new LearningPathProgressResponse
+                {
+                    LearningPathId = learningPathId,
+                    IsPathCompleted = false,
+                    LastUpdated = null
+                };
+            }
+
+            return new LearningPathProgressResponse
+            {
+                LearningPathId = progress.LearningPathId,
+                IsPathCompleted = progress.IsPathCompleted,
+                LastUpdated = progress.LastUpdated
             };
         }
 
-        public async Task<List<int>> GetCompletedLessonIdsAsync(int userId, int courseId)
+        private static List<int> GetCompletedCourseVideoIds(Course course, CourseProgress? progress)
         {
-            return await _repository.GetCompletedCourseVideoIdsAsync(userId, courseId);
+            if (progress?.CompletedCourseVideos == null || progress.CompletedCourseVideos.Count == 0)
+            {
+                return new List<int>();
+            }
+
+            var completedCourseVideoIds = progress.CompletedCourseVideos
+                .Select(cv => cv.CourseVideoId)
+                .ToHashSet();
+
+            return (course.Videos ?? new List<CourseVideo>())
+                .Where(v => completedCourseVideoIds.Contains(v.Id))
+                .OrderBy(v => v.Position)
+                .ThenBy(v => v.Id)
+                .Select(v => v.Id)
+                .ToList();
         }
     }
 }

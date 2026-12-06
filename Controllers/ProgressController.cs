@@ -1,12 +1,16 @@
-﻿using CookingCourseAPI.Services.Interfaces;
-using Microsoft.AspNetCore.Http;
+﻿using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
+using CookingCourseAPI.Models.Responses;
+using CookingCourseAPI.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using CookingCourseAPI.Models.DTOs; // hoặc đúng namespace nơi chứa LessonCompletionRequest
+using System.Security.Claims;
 
 namespace CookingCourseAPI.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/progress")]
+    [Authorize]
     public class ProgressController : ControllerBase
     {
         private readonly IProgressService _progressService;
@@ -16,52 +20,58 @@ namespace CookingCourseAPI.Controllers
             _progressService = progressService;
         }
 
-        // API để cập nhật tiến trình khi hoàn thành bài học
-        [HttpPost("complete-lesson")]
-        public async Task<IActionResult> CompleteLesson([FromBody] LessonCompletionRequest request)
+        [HttpPost("courses/{courseId:int}/course-videos/{courseVideoId:int}/complete")]
+        public async Task<IActionResult> CompleteCourseVideo(int courseId, int courseVideoId)
         {
-            // Cập nhật tiến trình khóa học
-            var result = await _progressService.UpdateCourseProgressAsync(request.UserId, request.CourseId, request.LessonId);
+            var userId = GetCurrentUserId();
+            var result = await _progressService.CompleteCourseVideoAsync(userId, courseId, courseVideoId);
 
-            if (result == null)
+            return Ok(
+                ApiResponse<CompleteCourseVideoResponse>.SuccessResponse(
+                    result,
+                    "Cập nhật tiến độ thành công."
+                )
+            );
+        }
+
+        [HttpGet("courses/{courseId:int}")]
+        public async Task<IActionResult> GetCourseProgress(int courseId)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _progressService.GetCourseProgressAsync(userId, courseId);
+
+            return Ok(
+                ApiResponse<CourseProgressResponse>.SuccessResponse(
+                    result,
+                    "Lấy tiến độ khóa học thành công."
+                )
+            );
+        }
+
+        [HttpGet("learning-paths/{learningPathId:int}")]
+        public async Task<IActionResult> GetLearningPathProgress(int learningPathId)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _progressService.GetLearningPathProgressAsync(userId, learningPathId);
+
+            return Ok(
+                ApiResponse<LearningPathProgressResponse>.SuccessResponse(
+                    result,
+                    "Lấy tiến độ lộ trình học thành công."
+                )
+            );
+        }
+
+        private int GetCurrentUserId()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out var userId))
             {
-                return BadRequest("Có lỗi xảy ra khi cập nhật tiến trình.");
+                throw new UnauthorizedException("Không tìm thấy thông tin người dùng trong token.");
             }
 
-            // Trả về kết quả với thông tin tiến trình và các bài học đã hoàn thành
-            return Ok(new
-            {
-                message = result.message,
-                isCourseCompleted = result.isCourseCompleted,
-                currentLessonTitle = result.currentLessonTitle,  // Trả về tên bài học hiện tại
-                completedLessonIds = result.completedLessonIds   // Trả về danh sách các bài học đã hoàn thành
-            });
-        }
-
-        // API để lấy tiến trình khóa học
-        [HttpGet("get-course-progress/{userId}/{courseId}")]
-        public async Task<IActionResult> GetCourseProgress(int userId, int courseId)
-        {
-            var result = await _progressService.GetCourseProgressAsync(userId, courseId);
-            if (result == null) return NotFound("Không tìm thấy tiến trình học.");
-            return Ok(result);
-        }
-
-        // API để lấy tiến trình lộ trình học
-        [HttpGet("get-learning-path-progress/{userId}/{pathId}")]
-        public async Task<IActionResult> GetPathProgress(string userId, int pathId)
-        {
-            var result = await _progressService.GetLearningPathProgressAsync(userId, pathId);
-            if (result == null) return NotFound("Không tìm thấy tiến trình lộ trình học.");
-            return Ok(result);
-        }
-        // API để lấy danh sách bài học đã hoàn thành theo user + course
-        [HttpGet("user/{userId}/course/{courseId}/completed")]
-        public async Task<IActionResult> GetCompletedLessons(int userId, int courseId)
-        {
-            var completedLessonIds = await _progressService.GetCompletedLessonIdsAsync(userId, courseId);
-            return Ok(new { completedLessonIds });
+            return userId;
         }
     }
 }
-
