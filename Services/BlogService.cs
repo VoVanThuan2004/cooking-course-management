@@ -1,13 +1,12 @@
-﻿using CookingCourseAPI.DTOs;
+﻿using CookingCourseAPI;
+using CookingCourseAPI.DTOs;
+using CookingCourseAPI.Exceptions;
 using CookingCourseAPI.Models.Entities;
 using CookingCourseAPI.Models.Responses;
-using CookingCourseAPI.Repositories;
 using CookingCourseAPI.Repositories.Interfaces;
 using CookingCourseAPI.Services.Interfaces;
 using CookingCourseAPI.Wrappers;
-using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace CookingCourseAPI.Services
@@ -15,187 +14,210 @@ namespace CookingCourseAPI.Services
     public class BlogService : IBlogService
     {
         private readonly IBlogRepository _blogRepo;
-        private readonly IBlogReportRepository _reportRepo;
         private readonly PhotoService _photoService;
-        public BlogService(IBlogRepository blogRepo, IBlogReportRepository reportRepo, PhotoService photoService)
+
+        public BlogService(IBlogRepository blogRepo, PhotoService photoService)
         {
             _blogRepo = blogRepo;
-            _reportRepo = reportRepo;
             _photoService = photoService;
         }
 
-        public async Task<ApiResponse<IEnumerable<Blog>>> GetAllAsync()
+        public async Task<PagedResult<BlogResponse>> GetAllBlogsAsync(int page, int pageSize)
         {
-            var blogs = await _blogRepo.GetAllAsync();
-            return new ApiResponse<IEnumerable<Blog>>(true, "Lấy danh sách blog thành công", blogs);
+            var total = await _blogRepo.CountAsync();
+            var blogResponseList = await _blogRepo.GetPagedAsync(page, pageSize);
+
+            return new PagedResult<BlogResponse>(blogResponseList, total, page, pageSize);
         }
 
-        public async Task<ApiResponse<Blog>> GetByIdAsync(int id)
+        public async Task<BlogResponse> GetByIdAsync(int blogId)
         {
-            var blog = await _blogRepo.GetByIdAsync(id);
+            var blog = await _blogRepo.GetByIdAsync(blogId);
             if (blog == null)
-                return new ApiResponse<Blog>(false, "Blog not found", null);  // Khi không tìm thấy blog
-            return new ApiResponse<Blog>(true, "Lấy danh sách blog thành công", blog);  // Khi tìm thấy blog, trả về dữ liệu
+            {
+                throw new NotFoundException("Blog không tồn tại.");
+            }
+
+            return MapToBlogResponse(blog);
         }
 
-        public async Task<ApiResponse<Blog>> CreateAsync(CreateBlogDto dto)
+        public async Task<BlogResponse> CreateAsync(int userId, CreateBlogDto dto)
         {
+            if (dto == null)
+            {
+                throw new BadRequestException("Dữ liệu blog không hợp lệ.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Title))
+            {
+                throw new BadRequestException("Tiêu đề blog không được để trống.");
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Content))
+            {
+                throw new BadRequestException("Nội dung blog không được để trống.");
+            }
+
+            string? imageUrl = null;
+            string? imagePublicId = null;
+
+            if (dto.Image != null)
+            {
+                (imageUrl, imagePublicId) = await _photoService.UploadImageWithPublicIdAsync(dto.Image);
+                if (string.IsNullOrWhiteSpace(imageUrl) || string.IsNullOrWhiteSpace(imagePublicId))
+                {
+                    throw new BadRequestException("Upload ảnh blog thất bại.");
+                }
+            }
+
+            var blog = new Blog
+            {
+                Title = dto.Title.Trim(),
+                Content = dto.Content.Trim(),
+                ImageUrl = imageUrl,
+                ImagePublicId = imagePublicId,
+                UserId = userId,
+                CreatedAt = DateTime.UtcNow
+            };
+
             try
             {
-                string imageUrl = null;
+                await _blogRepo.AddAsync(blog);
+            }
+            catch
+            {
+                await TryDeleteImageAsync(imagePublicId);
+                throw;
+            }
 
-                // Upload ảnh nếu có
-                if (dto.Image != null)
+            return MapToBlogResponse(blog);
+        }
+
+        public async Task<BlogResponse> UpdateAsync(int userId, bool isAdmin, int blogId, UpdateBlogDto dto)
+        {
+            if (dto == null)
+            {
+                throw new BadRequestException("Dữ liệu cập nhật không hợp lệ.");
+            }
+
+            var blog = await _blogRepo.GetByIdAsync(blogId);
+            if (blog == null)
+            {
+                throw new NotFoundException("Blog không tồn tại.");
+            }
+
+            if (blog.UserId != userId && !isAdmin)
+            {
+                throw new ForbiddenException("Bạn không có quyền cập nhật blog này.");
+            }
+
+            var oldImagePublicId = blog.ImagePublicId;
+            string? newImagePublicId = null;
+
+            if (!string.IsNullOrWhiteSpace(dto.Title))
+            {
+                blog.Title = dto.Title.Trim();
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.Content))
+            {
+                blog.Content = dto.Content.Trim();
+            }
+
+            if (dto.Image != null)
+            {
+                var (imageUrl, imagePublicId) = await _photoService.UploadImageWithPublicIdAsync(dto.Image);
+                if (string.IsNullOrWhiteSpace(imageUrl) || string.IsNullOrWhiteSpace(imagePublicId))
                 {
-                    imageUrl = await _photoService.UploadImageAsync(dto.Image);
+                    throw new BadRequestException("Upload ảnh blog thất bại.");
                 }
 
-                var blog = new Blog
-                {
-                    Title = dto.Title,
-                    Content = dto.Content,
-                    ImageUrl = imageUrl,
-                    UserId = dto.UserId,
-                    CreatedAt = DateTime.UtcNow,
-                    UpdatedAt = DateTime.UtcNow,
-                };
-
-                await _blogRepo.AddAsync(blog);
-                return new ApiResponse<Blog>(true, "Tạo Blog thành công", blog);
+                blog.ImageUrl = imageUrl;
+                blog.ImagePublicId = imagePublicId;
+                newImagePublicId = imagePublicId;
             }
-            catch (Exception ex)
+
+            blog.UpdatedAt = DateTime.UtcNow;
+
+            try
             {
-                return new ApiResponse<Blog>(false, "Đã xảy ra lỗi: " + ex.Message, null);
+                await _blogRepo.UpdateAsync(blog);
             }
+            catch
+            {
+                await TryDeleteImageAsync(newImagePublicId);
+                throw;
+            }
+
+            if (dto.Image != null
+                && !string.IsNullOrWhiteSpace(oldImagePublicId)
+                && oldImagePublicId != newImagePublicId)
+            {
+                await TryDeleteImageAsync(oldImagePublicId);
+            }
+
+            return MapToBlogResponse(blog);
         }
 
-
-        //public async Task<ApiResponse<Blog>> UpdateAsync(int id, Blog blog)
-        //{
-        //    var existing = await _blogRepo.GetByIdAsync(id);
-        //    if (existing == null)
-        //        return new ApiResponse<Blog>(false, "Blog not found", null);
-
-        //    existing.Title = blog.Title;
-        //    existing.Content = blog.Content;
-        //    existing.UpdatedAt = DateTime.Now;
-
-        //    await _blogRepo.UpdateAsync(existing);
-        //    return new ApiResponse<Blog>(true, "Cập nhật blog thành công", existing);
-        //}
-        public async Task<ApiResponse<Blog>> UpdateAsync(int id, UpdateBlogDto blogDto)
+        public async Task DeleteAsync(int userId, bool isAdmin, int blogId)
         {
-            var existing = await _blogRepo.GetByIdAsync(id);
-            if (existing == null)
-                return new ApiResponse<Blog>(false, "Blog không tồn tại", null);
-
-            // Cập nhật các trường được cung cấp
-            if (!string.IsNullOrWhiteSpace(blogDto.Title))
-                existing.Title = blogDto.Title;
-
-            if (!string.IsNullOrWhiteSpace(blogDto.Content))
-                existing.Content = blogDto.Content;
-
-            if (!string.IsNullOrWhiteSpace(blogDto.ImageUrl))
-                existing.ImageUrl = blogDto.ImageUrl;
-
-            existing.UpdatedAt = DateTime.Now;
-
-            await _blogRepo.UpdateAsync(existing);
-
-            return new ApiResponse<Blog>(true, "Cập nhật blog thành công", existing);
-        }
-
-        public async Task<ApiResponse<string>> DeleteAsync(int id)
-        {
-            var blog = await _blogRepo.GetByIdAsync(id);
+            var blog = await _blogRepo.GetByIdAsync(blogId);
             if (blog == null)
-                return new ApiResponse<string>(false, "Blog not found", null);
+            {
+                throw new NotFoundException("Blog không tồn tại.");
+            }
+
+            if (blog.UserId != userId && !isAdmin)
+            {
+                throw new ForbiddenException("Bạn không có quyền xóa blog này.");
+            }
+
+            var imagePublicId = blog.ImagePublicId;
 
             await _blogRepo.DeleteAsync(blog);
-            return new ApiResponse<string>(true, "Blog deleted", null);
+
+            if (!string.IsNullOrWhiteSpace(imagePublicId))
+            {
+                await TryDeleteImageAsync(imagePublicId);
+            }
         }
 
         public async Task<ApiResponse<IEnumerable<Blog>>> GetBlogsByUserIdAsync(int userId)
         {
-            var blogs = await _blogRepo.GetAllAsync();
-            var userBlogs = blogs.Where(b => b.UserId == userId);
-            return new ApiResponse<IEnumerable<Blog>>(true, "Lấy danh sách blog củangười dùng " + userId + "thành công", userBlogs);
+            var userBlogs = await _blogRepo.GetByUserIdAsync(userId);
+            return new ApiResponse<IEnumerable<Blog>>(true, "Lấy danh sách blog của người dùng thành công.", userBlogs);
         }
 
         public async Task<ApiResponse<IEnumerable<Blog>>> SearchBlogsAsync(string keyword)
         {
-            var blogs = await _blogRepo.GetAllAsync();
-            var result = blogs.Where(b =>
-                (!string.IsNullOrEmpty(b.Title) && b.Title.Contains(keyword)) ||
-                (!string.IsNullOrEmpty(b.Content) && b.Content.Contains(keyword))
-            );
-
-            return new ApiResponse<IEnumerable<Blog>>(true, "Lấy danh sách blog thành công", result);
+            var result = await _blogRepo.SearchAsync(keyword);
+            return new ApiResponse<IEnumerable<Blog>>(true, "Lấy danh sách blog thành công.", result);
         }
-
-        //public async Task<ApiResponse<string>> ReportBlogAsync(int blogId, string reason)
-        //{
-        //    var blog = await _blogRepo.GetByIdAsync(blogId);
-        //    if (blog == null)
-        //        return new ApiResponse<string>(false, "Blog not found", null);
-
-        //    await _reportRepo.AddAsync(new BlogReport
-        //    {
-        //        BlogId = blogId,
-        //        Reason = reason,
-        //        ReportedAt = DateTime.Now
-        //    });
-
-        //    return new ApiResponse<string>(true ,"Reported successfully", null);
-        //}
-
-        public async Task<ApiResponse<PagedResult<Blog>>> GetPagedBlogsAsync(int page, int size)
-        {
-            var total = await _blogRepo.CountAsync();
-            var items = await _blogRepo.GetPagedAsync(page, size);
-            var result = new PagedResult<Blog>(items, total, page, size);
-            return new ApiResponse<PagedResult<Blog>>(true, "", result);
-        }
-
-        //public async Task<ApiResponse<string>> ApproveBlogAsync(int blogId)
-        //{
-        //    var blog = await _blogRepo.GetByIdAsync(blogId);
-        //    if (blog == null)
-        //        return new ApiResponse<string>("Blog not found", false);
-
-        //    blog.IsApproved = true;
-        //    await _blogRepo.UpdateAsync(blog);
-        //    return new ApiResponse<string>("Blog approved");
-        //}
 
         public async Task<ApiResponse<string>> LikeBlogAsync(int blogId, int userId)
         {
             var blog = await _blogRepo.GetByIdAsync(blogId);
             if (blog == null)
-                return new ApiResponse<string>(false, "Blog not found");
+            {
+                return new ApiResponse<string>(false, "Blog không tồn tại.");
+            }
 
-            // Kiểm tra xem blog có danh sách likes chưa, nếu chưa thì khởi tạo
             blog.Likes ??= new List<int>();
 
-            // Nếu người dùng đã like thì thực hiện unlike (xóa like)
             if (blog.Likes.Contains(userId))
             {
-                blog.Likes.Remove(userId); // Xóa like của user
+                blog.Likes.Remove(userId);
                 await _blogRepo.UpdateAsync(blog);
-                return new ApiResponse<string>(true, "Unliked blog"); // Trả về thông báo bỏ like
+                return new ApiResponse<string>(true, "Đã bỏ thích blog.");
             }
-            else
-            {
-                // Nếu người dùng chưa like thì thực hiện like (thêm like)
-                blog.Likes.Add(userId); // Thêm like của user
-                await _blogRepo.UpdateAsync(blog);
-                return new ApiResponse<string>(true, "Liked blog"); // Trả về thông báo đã like
-            }
+
+            blog.Likes.Add(userId);
+            await _blogRepo.UpdateAsync(blog);
+            return new ApiResponse<string>(true, "Đã thích blog.");
         }
+
         public async Task<ApiResponse<int>> GetLikesCountAsync(int blogId)
         {
-            // Lấy blog từ repository
             var blog = await _blogRepo.GetByIdAsync(blogId);
 
             if (blog == null)
@@ -203,18 +225,48 @@ namespace CookingCourseAPI.Services
                 return new ApiResponse<int>
                 {
                     Success = false,
-                    Message = "Blog not found",
+                    Message = "Blog không tồn tại.",
                     Data = 0
                 };
             }
 
-            // Trả về số lượng like
             return new ApiResponse<int>
             {
                 Success = true,
-                Message = "Fetched like count for the blog.",
+                Message = "Lấy số lượt thích thành công.",
                 Data = blog.Likes?.Count ?? 0
             };
+        }
+
+        private static BlogResponse MapToBlogResponse(Blog blog)
+        {
+            return new BlogResponse
+            {
+                Id = blog.Id,
+                Title = blog.Title,
+                Content = blog.Content,
+                ImageUrl = blog.ImageUrl,
+                UserId = blog.UserId,
+                CreatedAt = blog.CreatedAt,
+                UpdatedAt = blog.UpdatedAt
+            };
+        }
+
+        private async Task TryDeleteImageAsync(string? publicId)
+        {
+            if (string.IsNullOrWhiteSpace(publicId))
+            {
+                return;
+            }
+
+            try
+            {
+                await _photoService.DeleteImageAsync(publicId);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Blog image deletion failed: {ex.Message}");
+            }
         }
     }
 }

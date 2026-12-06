@@ -1,11 +1,15 @@
-﻿namespace CookingCourseAPI.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace CookingCourseAPI.DTOs
 {
     public class CreateBlogDto
     {
-        public string Title { get; set; }
-        public string Content { get; set; }
-        public IFormFile Image { get; set; }
+        [Required]
+        public string Title { get; set; } = string.Empty;
 
-        public int UserId { get; set; }
+        [Required]
+        public string Content { get; set; } = string.Empty;
+
+        public IFormFile? Image { get; set; }
     }
 }

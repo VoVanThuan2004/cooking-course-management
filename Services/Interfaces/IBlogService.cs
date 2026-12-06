@@ -9,18 +9,14 @@ namespace CookingCourseAPI.Services.Interfaces
 {
     public interface IBlogService
     {
-        Task<ApiResponse<IEnumerable<Blog>>> GetAllAsync();
-        Task<ApiResponse<Blog>> GetByIdAsync(int id);
-        Task<ApiResponse<Blog>> CreateAsync(CreateBlogDto dto);
-        Task<ApiResponse<Blog>> UpdateAsync(int id, UpdateBlogDto blogDto);
-        Task<ApiResponse<string>> DeleteAsync(int id);
+        Task<PagedResult<BlogResponse>> GetAllBlogsAsync(int page, int pageSize);
+        Task<BlogResponse> GetByIdAsync(int id);
+        Task<BlogResponse> CreateAsync(int userId, CreateBlogDto dto);
+        Task<BlogResponse> UpdateAsync(int userId, bool isAdmin, int blogId, UpdateBlogDto dto);
+        Task DeleteAsync(int userId, bool isAdmin, int blogId);
         Task<ApiResponse<IEnumerable<Blog>>> GetBlogsByUserIdAsync(int userId);
         Task<ApiResponse<IEnumerable<Blog>>> SearchBlogsAsync(string keyword);
-
-        Task<ApiResponse<PagedResult<Blog>>> GetPagedBlogsAsync(int pageNumber, int pageSize);
-        //Task<ApiResponse<string>> ApproveBlogAsync(int blogId);
         Task<ApiResponse<string>> LikeBlogAsync(int blogId, int userId);
         Task<ApiResponse<int>> GetLikesCountAsync(int blogId);
-
     }
 }

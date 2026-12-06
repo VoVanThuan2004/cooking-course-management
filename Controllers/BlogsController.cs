@@ -1,17 +1,16 @@
 ﻿using CookingCourseAPI.DTOs;
-using CookingCourseAPI.Models.Entities;
+using CookingCourseAPI.Exceptions;
+using CookingCourseAPI.Helpers;
 using CookingCourseAPI.Models.Responses;
 using CookingCourseAPI.Services.Interfaces;
 using CookingCourseAPI.Wrappers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
-using System.Reflection.Metadata;
 using System.Security.Claims;
-using System.Threading.Tasks;
 
 namespace CookingCourseAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/blogs")]
     [ApiController]
     public class BlogsController : ControllerBase
     {
@@ -22,83 +21,75 @@ namespace CookingCourseAPI.Controllers
             _blogService = blogService;
         }
 
-        // GET: api/Blogs
         [HttpGet]
-        public async Task<ActionResult<ApiResponse<IEnumerable<Blog>>>> GetAll()
+        public async Task<IActionResult> GetAllBlogs(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10
+        )
         {
-            var response = await _blogService.GetAllAsync();
-            if (response.Success)
-                return Ok(response);  // Trả về 200 OK và kết quả nếu thành công
-            return BadRequest(response);  // Trả về 400 BadRequest nếu có lỗi
+            PagedResult<BlogResponse> blogResponses = await _blogService.GetAllBlogsAsync(page, pageSize);
+
+            return Ok(
+                ApiResponse<PagedResult<BlogResponse>>.SuccessResponse(blogResponses, "Lấy danh sách blog thành công.")
+            );
         }
 
-        // GET: api/Blogs/{id}
-        [HttpGet("{id}")]
-        public async Task<ActionResult<ApiResponse<Blog>>> GetById(int id)
+        [HttpGet("{blogId:int}")]
+        public async Task<IActionResult> GetBlogById(int blogId)
         {
-            var response = await _blogService.GetByIdAsync(id);
-            if (response.Success)
-                return Ok(response);
-            return NotFound(response);  // Trả về 404 nếu không tìm thấy blog
+            var blogResponse = await _blogService.GetByIdAsync(blogId);
+
+            return Ok(
+                ApiResponse<BlogResponse>.SuccessResponse(blogResponse, "Lấy chi tiết blog thành công.")
+            );
         }
 
-        // POST: api/Blogs
         [HttpPost]
+        [Authorize]
+        [Consumes("multipart/form-data")]
         public async Task<IActionResult> Create([FromForm] CreateBlogDto dto)
         {
-            var result = await _blogService.CreateAsync(dto);
-            return Ok(result);
+            var userId = GetCurrentUserId();
+            var result = await _blogService.CreateAsync(userId, dto);
+
+            return Ok(
+                ApiResponse<BlogResponse>.SuccessResponse(result, "Tạo blog thành công.")
+            );
         }
 
-        // PUT: api/Blogs/{id}
-        //[HttpPut("{id}")]
-        //public async Task<ActionResult<ApiResponse<Blog>>> Update(int id, [FromBody] Blog blog)
-        //{
-        //    if (blog == null)
-        //        return BadRequest("Blog cannot be null.");
-
-        //    var response = await _blogService.UpdateAsync(id, blog);
-        //    if (response.Success)
-        //        return Ok(response);
-        //    return NotFound(response);  // Trả về 404 nếu không tìm thấy blog để cập nhật
-        //}
-        [HttpPut("{id}")]
-        public async Task<ActionResult<ApiResponse<Blog>>> Update(int id, [FromBody] UpdateBlogDto blogDto)
+        [HttpPut("{blogId:int}")]
+        [Authorize]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> Update(int blogId, [FromForm] UpdateBlogDto dto)
         {
-            if (blogDto == null)
-                return BadRequest("Dữ liệu cập nhật không hợp lệ.");
+            var userId = GetCurrentUserId();
+            var isAdmin = User.IsInRole(RoleConstants.Admin);
+            var result = await _blogService.UpdateAsync(userId, isAdmin, blogId, dto);
 
-            var response = await _blogService.UpdateAsync(id, blogDto);
-            if (response.Success)
-                return Ok(response);
-
-            return NotFound(response);
+            return Ok(
+                ApiResponse<BlogResponse>.SuccessResponse(result, "Cập nhật blog thành công.")
+            );
         }
 
-        // DELETE: api/Blogs/{id}
-        [HttpDelete("{id}")]
-        public async Task<ActionResult<ApiResponse<string>>> Delete(int id)
+        [HttpDelete("{blogId:int}")]
+        [Authorize]
+        public async Task<IActionResult> Delete(int blogId)
         {
-            var response = await _blogService.DeleteAsync(id);
-            if (response.Success)
-                return Ok(response);
-            return NotFound(response);  // Trả về 404 nếu không tìm thấy blog để xóa
+            var userId = GetCurrentUserId();
+            var isAdmin = User.IsInRole(RoleConstants.Admin);
+            await _blogService.DeleteAsync(userId, isAdmin, blogId);
+
+            return Ok(
+                ApiResponse<string>.SuccessResponse(string.Empty, "Xóa blog thành công.")
+            );
         }
+
         [HttpPost("like/{blogId}")]
         public async Task<ApiResponse<string>> LikeBlogAsync(int blogId, [FromQuery] int userId)
         {
             return await _blogService.LikeBlogAsync(blogId, userId);
         }
-        // GET: api/Blogs/paged?pageNumber=1&pageSize=10
-        [HttpGet("paged")]
-        public async Task<ActionResult<ApiResponse<PagedResult<Blog>>>> GetPagedBlogs(int pageNumber = 1, int pageSize = 10)
-        {
-            var response = await _blogService.GetPagedBlogsAsync(pageNumber, pageSize);
-            if (response.Success)
-                return Ok(response);
-            return BadRequest(response);  // Trả về 400 BadRequest nếu có lỗi
-        }
-        // GET: api/Blogs/{blogId}/likes/count
+
         [HttpGet("{blogId}/likes/count")]
         public async Task<ActionResult<ApiResponse<int>>> GetLikesCount(int blogId)
         {
@@ -106,11 +97,21 @@ namespace CookingCourseAPI.Controllers
 
             if (!response.Success)
             {
-                return NotFound(response);  // Trả về 404 nếu blog không tìm thấy
+                return NotFound(response);
             }
 
-            return Ok(response);  // Trả về 200 OK nếu thành công
+            return Ok(response);
         }
 
+        private int GetCurrentUserId()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                throw new UnauthorizedException("Không xác định được người dùng hiện tại.");
+            }
+
+            return userId;
+        }
     }
 }

@@ -7,7 +7,8 @@
         public string Content { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime? UpdatedAt { get; set; }
-        public string ImageUrl { get; set; }  
+        public string? ImageUrl { get; set; }
+        public string? ImagePublicId { get; set; }
 
         public int UserId { get; set; }
         public User User { get; set; }
