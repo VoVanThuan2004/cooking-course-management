@@ -22,6 +22,16 @@ namespace CookingCourseAPI.Repositories
                                  .Include(c => c.Videos)  // Kéo theo video của khóa học
                                  .FirstOrDefaultAsync(c => c.Id == id);
         }
+
+        public async Task<Course?> GetCourseDetailByIdAsync(int id)
+        {
+            return await _context.Courses
+                                 .AsNoTracking()
+                                 .Include(c => c.Videos)
+                                     .ThenInclude(v => v.Recipe)
+                                 .FirstOrDefaultAsync(c => c.Id == id);
+        }
+
         public async Task<IEnumerable<Course>> GetCoursesByUserIdAsync(int userId)
         {
             return await _context.Enrollments
@@ -49,22 +59,12 @@ namespace CookingCourseAPI.Repositories
             return await _context.Courses.CountAsync();
         }
 
-        public async Task<List<CourseResponse>> GetPagedAsync(int page, int pageSize)
+        public async Task<List<Course>> GetPagedAsync(int page, int pageSize)
         {
             return await _context.Courses
                 .OrderByDescending(c => c.CreatedAt)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(c => new CourseResponse
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Description = c.Description,
-                    Price = c.Price,
-                    ImageUrl = c.ImageUrl,
-                    IsFree = c.IsFree,
-                    CreatedAt = c.CreatedAt
-                })
                 .ToListAsync();
         }
 

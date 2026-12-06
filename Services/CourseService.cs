@@ -42,29 +42,31 @@ public class CourseService : ICourseService
     {
         var total = await _courseRepository.CountByAsync();
 
-        var courseResponses = await _courseRepository.GetPagedAsync(page, pageSize);
+        var courses = await _courseRepository.GetPagedAsync(page, pageSize);
 
-        return new PagedResult<CourseResponse>(courseResponses, total, page, pageSize);
+        return new PagedResult<CourseResponse>(
+            courses.Select(c => MapToCourseResponse(c)).ToList(), 
+            total, 
+            page, 
+            pageSize
+        );
     }
 
-    public async Task<CourseResponse> GetCourseByIdAsync(int id)
+    public async Task<CourseDetailResponse> GetCourseByIdAsync(int id)
     {
-        var course = await _courseRepository.GetByIdAsync(id);
+        var course = await _courseRepository.GetCourseDetailByIdAsync(id);
         if (course == null)
         {
             throw new NotFoundException("Khóa học không tồn tại");
         }
 
-        return new CourseResponse
-        {
-            Id = course.Id,
-            Name = course.Name,
-            Description = course.Description,
-            Price = course.Price,
-            ImageUrl = course.ImageUrl,
-            IsFree = course.IsFree,
-            CreatedAt = course.CreatedAt
-        };
+        var videos = (course.Videos ?? Enumerable.Empty<CourseVideo>())
+            .OrderBy(v => v.Position)
+            .ThenBy(v => v.Id)
+            .Select(v => MapVideoResponse(v, v.Recipe))
+            .ToList();
+
+        return MapCourseDetailResponse(course, videos);
     }
 
     public async Task<bool> AddCourseAsync(Course course)
@@ -185,7 +187,8 @@ public class CourseService : ICourseService
                 Price = courseCreateDto.Price,
                 IsFree = courseCreateDto.IsFree,
                 ImageUrl = imageUrl!,
-                ImagePublicId = imagePublicId
+                ImagePublicId = imagePublicId,
+                CreatedAt = DateTime.UtcNow
             };
 
             await _courseRepository.AddAsync(course);
@@ -393,6 +396,20 @@ public class CourseService : ICourseService
             IsFree = course.IsFree,
             CreatedAt = course.CreatedAt,
             Videos = videos
+        };
+    }
+
+    private CourseResponse MapToCourseResponse(Course c)
+    {
+        return new CourseResponse
+        {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                Price = c.Price,
+                ImageUrl = c.ImageUrl,
+                IsFree = c.IsFree,
+                CreatedAt = c.CreatedAt
         };
     }
 }

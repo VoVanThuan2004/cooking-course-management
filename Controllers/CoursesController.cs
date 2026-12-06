@@ -38,9 +38,9 @@ namespace CookingCourseAPI.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var courseResponse = await _courseService.GetCourseByIdAsync(id);
+            var courseDetail = await _courseService.GetCourseByIdAsync(id);
 
-            return Ok(ApiResponse<CourseResponse>.SuccessResponse(courseResponse, "Lấy chi tiết khóa học thành công"));
+            return Ok(ApiResponse<CourseDetailResponse>.SuccessResponse(courseDetail, "Lấy chi tiết khóa học thành công"));
         }
 
         [HttpDelete("{id}")]

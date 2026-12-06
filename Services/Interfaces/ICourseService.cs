@@ -8,7 +8,7 @@ namespace CookingCourseAPI.Services.Interfaces
     public interface ICourseService
     {
         Task<PagedResult<CourseResponse>> GetAllCoursesAsync(int page, int pageSize);
-        Task<CourseResponse> GetCourseByIdAsync(int id);
+        Task<CourseDetailResponse> GetCourseByIdAsync(int id);
         Task<bool> AddCourseAsync(Course course);
 
         Task DeleteCourseAsync(int id);
