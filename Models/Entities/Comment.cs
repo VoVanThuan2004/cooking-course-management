@@ -12,8 +12,16 @@ public class Comment
 
     public int BlogId { get; set; }
     public Blog Blog { get; set; }
+    public bool IsDeleted { get; set; } = false;
 
-    public ICollection<Comment> Replies { get; set; } // Nếu có trả lời cho bình luận
 
-    public List<int> Likes { get; set; } // Lưu danh sách userId đã like comment
+    // Self-referencing relationship
+    public int? ParentCommentId { get; set; }
+    public Comment? ParentComment { get; set; }
+    public ICollection<Comment> Replies { get; set; } = new List<Comment>();
+
+
+    // Navigation đến danh sách lượt like
+    public ICollection<CommentLike> Likes { get; set; } = new List<CommentLike>();
+
 }

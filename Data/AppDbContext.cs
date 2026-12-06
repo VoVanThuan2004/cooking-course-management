@@ -24,6 +24,7 @@ namespace CookingCourseAPI.Data
         public DbSet<CourseProgress> CourseProgresses { get; set; }
         public DbSet<LearningPathProgress> LearningPathProgresses { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<CommentLike> CommentLikes { get; set; }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -56,7 +57,7 @@ namespace CookingCourseAPI.Data
                 .HasOne(c => c.Blog)
                 .WithMany(b => b.Comments)
                 .HasForeignKey(c => c.BlogId)
-                .OnDelete(DeleteBehavior.Restrict); // Giữ Cascade hoặc đổi thành Restrict nếu cần
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Comment - ParentComment (self-reference 1-n)
 
@@ -67,6 +68,12 @@ namespace CookingCourseAPI.Data
                 .WithMany(b => b.Reports)
                 .HasForeignKey(br => br.BlogId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CommentReport>()
+                .HasOne(cr => cr.User)
+                .WithMany()
+                .HasForeignKey(cr => cr.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Rating - Course/User (n-1)
             //modelBuilder.Entity<Rating>()
@@ -144,7 +151,7 @@ namespace CookingCourseAPI.Data
                 .WithMany(cp => cp.CompletedCourseVideos)
                 .HasForeignKey(ccv => ccv.CourseProgressId)
                 .OnDelete(DeleteBehavior.NoAction);
-            
+
             // Đánh index
             modelBuilder.Entity<CompletedCourseVideo>()
                 .HasIndex(ccv => new
@@ -153,6 +160,21 @@ namespace CookingCourseAPI.Data
                     ccv.CourseVideoId
                 })
                 .IsUnique();
+
+            modelBuilder.Entity<CommentLike>(entity =>
+            {
+                entity.HasKey(x => new { x.CommentId, x.UserId });
+
+                entity.HasOne(x => x.Comment)
+                    .WithMany(x => x.Likes)
+                    .HasForeignKey(x => x.CommentId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(x => x.User)
+                    .WithMany()
+                    .HasForeignKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
         }
     }
 }

@@ -17,6 +17,7 @@ using CookingCourseAPI.Models.Responses;
 using Microsoft.AspNetCore.Mvc;
 using CookingCourseAPI.Helpers;
 using CookingCourseAPI.Configuration;
+using CookingCourseAPI.Hubs;
 
 namespace CookingCourseAPI
 {
@@ -35,6 +36,13 @@ namespace CookingCourseAPI
 
             // Add services to the container.
             builder.Services.AddControllers();
+
+            // Add SignalR (using for WebSocket)
+            builder.Services.AddSignalR().AddJsonProtocol(options =>
+            {
+                options.PayloadSerializerOptions.PropertyNamingPolicy =
+                    System.Text.Json.JsonNamingPolicy.CamelCase;
+            });
 
             // ================= CORS ====================
             builder.Services.AddCors(options =>
@@ -116,6 +124,7 @@ namespace CookingCourseAPI
             );
             builder.Services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
             builder.Services.AddScoped<IRefreshTokenCookieService, RefreshTokenCookieService>();
+            builder.Services.AddScoped<ICommentLikeRepository, CommentLikeRepository>();
 
 
 
@@ -207,6 +216,8 @@ namespace CookingCourseAPI
             app.UseAuthentication(); // Kích hoạt authentication
             app.UseAuthorization(); // Kích hoạt authorization
             app.MapControllers();
+
+            app.MapHub<CommentHub>("/hubs/comments");
 
             // Trang chủ trả về index.html nếu có
             app.MapGet("/", async context =>

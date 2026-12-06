@@ -1,11 +1,16 @@
-﻿namespace CookingCourseAPI.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace CookingCourseAPI.DTOs
 {
     public class CreateCommentDto
     {
-        public string Content { get; set; }
+        [Required]
         public int BlogId { get; set; }
-        public int? ParentCommentId { get; set; } = 0;
-        public int UserId { get; set; } // hoặc lấy từ token
+
+        public int? ParentCommentId { get; set; }
+
+        [Required]
+        public string Content { get; set; }
     }
 
 }
